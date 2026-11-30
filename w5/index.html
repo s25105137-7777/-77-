@@ -1,0 +1,1863 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>雲端心電感應 | Cloud Telepathy</title>
+    <!-- 載入 Google Fonts: Inter 與 Noto Sans TC 打造 Notion 極簡閱讀體驗 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- 載入 Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                    },
+                    colors: {
+                        morandi: {
+                            bg: '#F7F5F0',        // 燕麥米白主背景
+                            card: '#FFFFFF',      // 純白卡片
+                            callout: '#EFECE6',   // 暖燕麥提示框
+                            border: '#E3DFD7',    // 細膩邊框
+                            text: '#37352F',      // Notion 深炭灰文字
+                            subtext: '#787774',   // 次要暖灰文字
+                            blue: '#7D8E95',      // 霧霾藍
+                            blueDark: '#63747B',
+                            rose: '#C49A9A',      // 乾燥玫瑰
+                            roseDark: '#AD8282',
+                            sage: '#8FA395',      // 鼠尾草綠
+                            sageDark: '#758A7B',
+                            taupe: '#A69D93',     // 暖灰褐
+                            sand: '#D8CFC4'       // 暖沙色
+                        }
+                    },
+                    boxShadow: {
+                        'notion': '0 1px 3px rgba(55, 53, 47, 0.04), 0 1px 2px rgba(55, 53, 47, 0.06)',
+                        'notion-hover': '0 8px 24px rgba(55, 53, 47, 0.08)',
+                        'drawer': '-8px 0 32px rgba(55, 53, 47, 0.12)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 基礎樣式與 Notion 極簡微調 */
+        body {
+            background-color: #F7F5F0;
+            color: #37352F;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        /* 3D CSS 翻牌核心動畫架構 */
+        .perspective-container {
+            perspective: 1200px;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.85s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-style: preserve-3d;
+        }
+
+        .card-flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 1rem;
+            overflow: hidden;
+        }
+
+        /* 卡片背面 (未開牌) */
+        .card-back {
+            background: linear-gradient(145deg, #FFFFFF 0%, #F4F1EA 100%);
+            border: 1.5px solid #E3DFD7;
+        }
+
+        /* 莫蘭迪幾何暗紋 */
+        .morandi-pattern {
+            background-image: radial-gradient(#7D8E95 1px, transparent 1px), radial-gradient(#C49A9A 1px, #F4F1EA 1px);
+            background-size: 24px 24px;
+            background-position: 0 0, 12px 12px;
+            opacity: 0.14;
+        }
+
+        /* 卡片正面 (開牌揭示) */
+        .card-front {
+            background-color: #FFFFFF;
+            border: 1.5px solid #E3DFD7;
+            transform: rotateY(180deg);
+        }
+
+        /* 心電感應配對成功光暈 */
+        .telepathy-match {
+            border: 2px solid #8FA395 !important;
+            box-shadow: 0 0 0 4px rgba(143, 163, 149, 0.2), 0 10px 25px -5px rgba(143, 163, 149, 0.35) !important;
+        }
+
+        /* 呼吸指示燈 */
+        @keyframes pulse-soft {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.88); }
+        }
+        .animate-pulse-soft {
+            animation: pulse-soft 2.2s infinite ease-in-out;
+        }
+
+        /* 抽屜滑入動畫 */
+        .drawer-backdrop {
+            transition: opacity 0.3s ease;
+        }
+        .drawer-panel {
+            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* 自訂捲軸 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D8CFC4;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #A69D93;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-morandi-blue/20 selection:text-morandi-text">
+
+    <!-- 全域通知 Toast 容器 (取代 alert) -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-11/12 max-w-md"></div>
+
+    <!-- 頂部極簡導覽列 -->
+    <header class="sticky top-0 z-30 bg-morandi-bg/85 backdrop-blur-md border-b border-morandi-border">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+            <!-- 左側品牌與秘密連點觸發點 -->
+            <div class="flex items-center gap-2.5 select-none">
+                <div id="brand-logo" onclick="handleSecretTitleTap()" title="雲端心電感應" class="w-8 h-8 rounded-lg bg-morandi-blue text-white flex items-center justify-center shadow-sm cursor-pointer active:scale-95 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 id="brand-title" onclick="handleSecretTitleTap()" class="text-sm sm:text-base font-bold tracking-tight text-morandi-text cursor-pointer">
+                        雲端心電感應
+                    </h1>
+                </div>
+                <span class="hidden sm:inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-morandi-callout text-morandi-subtext border border-morandi-border">
+                    Telepathy Sync
+                </span>
+            </div>
+
+            <!-- 右側狀態與工具列 -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- 連線模式與輪詢狀態指示 -->
+                <div id="sync-badge" onclick="manualRefresh()" title="點擊立即同步最新資料" class="cursor-pointer flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-morandi-border text-xs text-morandi-subtext hover:border-morandi-blue transition shadow-notion">
+                    <span id="sync-dot" class="w-2 h-2 rounded-full bg-morandi-sage animate-pulse-soft"></span>
+                    <span id="sync-mode-label" class="font-medium text-morandi-text">GAS 雲端</span>
+                    <span id="sync-time" class="hidden md:inline text-[11px] text-morandi-subtext">就緒</span>
+                </div>
+
+                <!-- GAS 後端程式碼參考按鈕 -->
+                <button onclick="toggleGasModal(true)" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-white border border-morandi-border text-morandi-subtext hover:text-morandi-text hover:bg-morandi-callout/60 transition flex items-center gap-1.5 shadow-notion" title="檢視 Google Apps Script 後端程式碼">
+                    <svg class="w-3.5 h-3.5 text-morandi-blue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                    </svg>
+                    <span class="hidden sm:inline">GAS 腳本</span>
+                </button>
+
+                <!-- 離開房間按鈕 (僅在房間內顯示) -->
+                <button id="btn-leave-room" onclick="leaveRoom()" class="hidden px-2.5 py-1 rounded-lg text-xs font-medium bg-white border border-morandi-border text-morandi-roseDark hover:bg-morandi-rose/10 transition">
+                    離開房間
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- 視圖 1: 房間代碼分流與登入首頁 (Lobby View) -->
+    <!-- ========================================== -->
+    <main id="lobby-view" class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 flex flex-col justify-center">
+        <!-- Notion 風格頁面標頭 -->
+        <div class="mb-8 text-center sm:text-left">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-morandi-callout border border-morandi-border text-xs font-medium text-morandi-subtext mb-3">
+                <span>✦ 多人即時默契測驗</span>
+                <span>•</span>
+                <span>3D 同步翻牌</span>
+            </div>
+            <h2 class="text-2xl sm:text-4xl font-bold tracking-tight text-morandi-text mb-2">
+                心有靈犀，一拍即合。
+            </h2>
+            <p class="text-sm sm:text-base text-morandi-subtext max-w-2xl leading-relaxed">
+                輸入房號加入好友的房間，或由房主建立專屬房間代碼。當所有人鎖定答案後，由房主一鍵觸發全場同步 3D 翻牌，看看誰與你最有默契！
+            </p>
+        </div>
+
+        <!-- 連線環境切換設定列 (GAS 雲端 vs 本地多視窗模擬) -->
+        <div class="mb-6 p-3.5 rounded-xl bg-white border border-morandi-border shadow-notion flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start sm:items-center gap-2.5">
+                <div class="w-7 h-7 rounded-lg bg-morandi-callout flex items-center justify-center text-morandi-blue shrink-0 mt-0.5 sm:mt-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="text-xs font-semibold text-morandi-text flex items-center gap-2">
+                        <span>資料同步引擎設定</span>
+                        <span id="engine-status-pill" class="text-[10px] px-2 py-0.5 rounded bg-morandi-sage/20 text-morandi-sageDark font-semibold">優先連線 GAS API</span>
+                    </div>
+                    <p class="text-[11px] text-morandi-subtext mt-0.5">
+                        支援 Google Sheets 多列資料同步；若遇網路或跨網域限制，將自動無縫切換為本機跨分頁即時同步模式。
+                    </p>
+                </div>
+            </div>
+            <label class="inline-flex items-center gap-2 cursor-pointer shrink-0 self-end sm:self-center">
+                <input type="checkbox" id="toggle-local-mode" onchange="toggleStorageMode(this.checked)" class="sr-only peer">
+                <div class="w-9 h-5 bg-morandi-sand peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-morandi-blue"></div>
+                <span class="text-xs font-medium text-morandi-text">本地模擬測試</span>
+            </label>
+        </div>
+
+        <!-- 雙欄分流卡片：加入現有房間 vs 建立新房間 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            
+            <!-- 左側卡片：加入現有房間 (玩家入口) -->
+            <div class="bg-white rounded-2xl border border-morandi-border p-6 shadow-notion hover:shadow-notion-hover transition flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="w-10 h-10 rounded-xl bg-morandi-blue/15 text-morandi-blueDark flex items-center justify-center font-bold text-lg">
+                            👋
+                        </span>
+                        <span class="text-xs font-medium px-2.5 py-1 rounded-md bg-morandi-callout text-morandi-subtext">
+                            玩家入口
+                        </span>
+                    </div>
+                    <h3 class="text-lg font-bold text-morandi-text mb-1">加入現有房間</h3>
+                    <p class="text-xs text-morandi-subtext mb-5">輸入房主提供的房間代碼，與同組夥伴連線。</p>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-morandi-text mb-1.5">房間代碼 (Room ID)</label>
+                            <div class="relative">
+                                <input type="text" id="join-room-id" placeholder="例如：TP-8492" maxlength="10"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-morandi-bg border border-morandi-border text-sm font-mono uppercase tracking-wider text-morandi-text placeholder:text-morandi-taupe focus:outline-none focus:border-morandi-blue focus:bg-white transition">
+                            </div>
+                            <!-- 最近活躍或本機發現的房間快速選單 -->
+                            <div id="recent-rooms-container" class="mt-2 hidden">
+                                <div class="text-[11px] text-morandi-subtext mb-1">快速選擇可用房間：</div>
+                                <div id="recent-rooms-list" class="flex flex-wrap gap-1.5"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-morandi-text mb-1.5">你的暱稱</label>
+                            <input type="text" id="join-player-name" placeholder="輸入顯示在卡牌上的名字" maxlength="12"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-morandi-bg border border-morandi-border text-sm text-morandi-text placeholder:text-morandi-taupe focus:outline-none focus:border-morandi-blue focus:bg-white transition">
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="handleJoinRoom()" class="mt-6 w-full py-3 px-4 rounded-xl bg-morandi-blue hover:bg-morandi-blueDark text-white font-semibold text-sm shadow-sm active:scale-[0.99] transition flex items-center justify-center gap-2">
+                    <span>進入房間分組</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- 右側卡片：建立新房間 (房主入口) -->
+            <div class="bg-white rounded-2xl border border-morandi-border p-6 shadow-notion hover:shadow-notion-hover transition flex flex-col justify-between relative overflow-hidden">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="w-10 h-10 rounded-xl bg-morandi-rose/20 text-morandi-roseDark flex items-center justify-center font-bold text-lg">
+                            👑
+                        </span>
+                        <span class="text-xs font-medium px-2.5 py-1 rounded-md bg-morandi-rose/15 text-morandi-roseDark">
+                            房主開房
+                        </span>
+                    </div>
+                    <h3 class="text-lg font-bold text-morandi-text mb-1">建立新房間</h3>
+                    <p class="text-xs text-morandi-subtext mb-5">系統自動生成專屬房號，您將擁有出題與控制開牌的權限。</p>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-morandi-text mb-1.5">自動產生房間號碼</label>
+                            <div class="flex items-center gap-2">
+                                <div id="generated-room-code" class="flex-1 px-3.5 py-2.5 rounded-xl bg-morandi-callout border border-morandi-border text-sm font-mono font-bold tracking-widest text-morandi-text select-all">
+                                    TP-0000
+                                </div>
+                                <button type="button" onclick="regenerateRoomCode()" title="重新產生房號" class="p-2.5 rounded-xl bg-morandi-bg border border-morandi-border text-morandi-subtext hover:text-morandi-text hover:bg-morandi-callout transition">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                    </svg>
+                                </button>
+                                <button type="button" onclick="copyInviteLink(document.getElementById('generated-room-code').textContent.trim())" title="複製邀請連結" class="p-2.5 rounded-xl bg-morandi-bg border border-morandi-border text-morandi-subtext hover:text-morandi-text hover:bg-morandi-callout transition">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-morandi-text mb-1.5">房主暱稱</label>
+                            <input type="text" id="create-host-name" placeholder="輸入你的暱稱 (可於房內開啟隱身)" maxlength="12"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-morandi-bg border border-morandi-border text-sm text-morandi-text placeholder:text-morandi-taupe focus:outline-none focus:border-morandi-rose focus:bg-white transition">
+                        </div>
+
+                        <div class="flex items-center justify-between pt-1">
+                            <label class="inline-flex items-center gap-2 cursor-pointer text-xs text-morandi-subtext">
+                                <input type="checkbox" id="create-stealth-host" class="rounded border-morandi-border text-morandi-rose focus:ring-0">
+                                <span>預設開啟「隱藏房主身分」混入玩家</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="handleCreateRoom()" class="mt-6 w-full py-3 px-4 rounded-xl bg-morandi-rose hover:bg-morandi-roseDark text-white font-semibold text-sm shadow-sm active:scale-[0.99] transition flex items-center justify-center gap-2">
+                    <span>建立並進入房間</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- 視圖 2: 遊戲互動主房間 (Game Room View)     -->
+    <!-- ========================================== -->
+    <main id="room-view" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 pb-24">
+        
+        <!-- 房間資訊與狀態摘要條 -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-morandi-border">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <!-- 房間代碼膠囊 (點擊複製連結) -->
+                <button onclick="copyInviteLink(state.roomId)" class="group flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white border border-morandi-border hover:border-morandi-blue shadow-notion transition" title="點擊複製邀請連結與房號">
+                    <span class="text-xs text-morandi-subtext">房號</span>
+                    <span id="display-room-id" class="font-mono font-bold text-sm text-morandi-text tracking-wider">TP-0000</span>
+                    <svg class="w-3.5 h-3.5 text-morandi-subtext group-hover:text-morandi-blue transition" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                    </svg>
+                </button>
+
+                <!-- 回合數標記 -->
+                <div class="px-3 py-1.5 rounded-xl bg-morandi-callout border border-morandi-border text-xs font-semibold text-morandi-text">
+                    第 <span id="display-round" class="text-morandi-blueDark font-bold">1</span> 回合
+                </div>
+
+                <!-- 在線人數與作答進度 -->
+                <div class="px-3 py-1.5 rounded-xl bg-white border border-morandi-border text-xs text-morandi-subtext flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-morandi-sage"></span>
+                    <span>已鎖定：<strong id="display-locked-count" class="text-morandi-text">0</strong> / <span id="display-total-count">0</span> 人</span>
+                </div>
+            </div>
+
+            <!-- 狀態提示標籤 -->
+            <div id="room-phase-badge" class="px-3 py-1.5 rounded-xl bg-morandi-blue/15 text-morandi-blueDark text-xs font-semibold flex items-center gap-1.5">
+                <span>⏳ 等待玩家填答中</span>
+            </div>
+        </div>
+
+        <!-- 中央 Notion Callout 題目看板 -->
+        <section class="mb-6">
+            <div class="p-5 sm:p-6 rounded-2xl bg-morandi-callout border border-morandi-border shadow-notion relative">
+                <div class="flex items-start gap-3.5">
+                    <div class="w-10 h-10 rounded-xl bg-white border border-morandi-border flex items-center justify-center text-xl shrink-0 shadow-sm">
+                        💡
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-morandi-subtext">本回合心電感應題目</span>
+                            <span id="question-updated-hint" class="text-[11px] text-morandi-taupe"></span>
+                        </div>
+                        <h2 id="display-question" class="text-lg sm:text-2xl font-bold text-morandi-text leading-snug break-words">
+                            等待房主出題中...
+                        </h2>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 開牌後的「默契統計與共鳴結果橫幅」 (僅在 isRevealed = true 時顯示) -->
+        <section id="telepathy-result-banner" class="hidden mb-6 transition-all">
+            <div class="p-5 rounded-2xl bg-white border-2 border-morandi-sage/60 shadow-notion flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-2xl bg-morandi-sage/20 text-morandi-sageDark flex items-center justify-center text-2xl shrink-0">
+                        ✨
+                    </div>
+                    <div>
+                        <div class="text-xs font-semibold text-morandi-sageDark uppercase tracking-wider">全場開牌・心電感應結算</div>
+                        <h3 id="telepathy-summary-title" class="text-base sm:text-lg font-bold text-morandi-text mt-0.5">
+                            默契指數計算中...
+                        </h3>
+                        <p id="telepathy-summary-desc" class="text-xs text-morandi-subtext mt-0.5">
+                            相同答案的卡牌已為您自動高亮標記！
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3 shrink-0 bg-morandi-bg px-4 py-2.5 rounded-xl border border-morandi-border">
+                    <div class="text-center">
+                        <div class="text-[11px] text-morandi-subtext">最高默契率</div>
+                        <div id="telepathy-score-pct" class="text-xl font-bold text-morandi-sageDark font-mono">0%</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 我的作答輸入區 (若房主選擇「純觀察模式」則隱藏此區) -->
+        <section id="my-answer-section" class="mb-8">
+            <div class="p-4 sm:p-5 rounded-2xl bg-white border border-morandi-border shadow-notion">
+                <div class="flex items-center justify-between mb-2.5">
+                    <label for="my-answer-input" class="text-xs font-bold text-morandi-text flex items-center gap-2">
+                        <span>✍️ 我的答案 (<span id="my-player-badge" class="text-morandi-blueDark">玩家</span>)</span>
+                    </label>
+                    <span id="my-answer-status-text" class="text-xs font-medium text-morandi-subtext">尚未鎖定答案</span>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <input type="text" id="my-answer-input" placeholder="輸入你心中的直覺答案（送出後在開牌前仍可修改）..." maxlength="30"
+                        onkeydown="if(event.key==='Enter') submitMyAnswer()"
+                        class="flex-1 px-4 py-3 rounded-xl bg-morandi-bg border border-morandi-border text-sm sm:text-base text-morandi-text placeholder:text-morandi-taupe focus:outline-none focus:border-morandi-blue focus:bg-white transition disabled:opacity-60 disabled:cursor-not-allowed">
+                    <button id="btn-submit-answer" onclick="submitMyAnswer()" class="px-6 py-3 rounded-xl bg-morandi-blue hover:bg-morandi-blueDark text-white font-semibold text-sm shadow-sm active:scale-[0.98] transition shrink-0 disabled:opacity-50 disabled:cursor-not-allowed">
+                        鎖定答案
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 全場玩家 3D 卡牌矩陣 -->
+        <section>
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-bold text-morandi-text flex items-center gap-2">
+                    <span>🎴 全場玩家卡牌</span>
+                    <span class="text-xs font-normal text-morandi-subtext">(開牌時全場同步 3D 翻轉)</span>
+                </h3>
+                <!-- 若目前登入者為房主，顯示一個低調但方便的快捷狀態提示 -->
+                <div id="host-quick-indicator" class="hidden text-xs text-morandi-roseDark font-medium flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-morandi-rose"></span>
+                    <span>房主權限已啟用 (點擊右下角圖示開啟控制台)</span>
+                </div>
+            </div>
+
+            <!-- 響應式卡牌網格 -->
+            <div id="cards-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-5">
+                <!-- 動態渲染 3D 玩家卡牌 -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- 隱藏的房主控制台觸發按鈕 (Hidden Host Console Trigger)    -->
+    <!-- 設計為角落極低調的微光圓點/密碼鎖圖示，不干擾一般玩家畫面   -->
+    <!-- ========================================================= -->
+    <button id="hidden-host-trigger" onclick="openHostDrawer()" title="房主控制台"
+        class="fixed bottom-5 right-5 z-30 w-10 h-10 rounded-full bg-white/80 backdrop-blur border border-morandi-border/80 text-morandi-taupe hover:text-morandi-text hover:border-morandi-rose hover:shadow-notion-hover flex items-center justify-center transition-all duration-300 opacity-55 hover:opacity-100 group">
+        <svg class="w-4 h-4 transition-transform group-hover:rotate-12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+        </svg>
+        <!-- 若為房主，顯示極細微的乾燥玫瑰提示點 -->
+        <span id="host-trigger-dot" class="hidden absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-morandi-rose"></span>
+    </button>
+
+    <!-- ========================================================= -->
+    <!-- 隱藏房主控制台抽屜 (Hidden Host Console Drawer)            -->
+    <!-- ========================================================= -->
+    <div id="host-drawer-overlay" class="hidden fixed inset-0 z-40">
+        <!-- 半透明背景遮罩 -->
+        <div onclick="closeHostDrawer()" class="drawer-backdrop absolute inset-0 bg-morandi-text/25 backdrop-blur-[2px]"></div>
+        
+        <!-- 右側滑出抽屜面板 -->
+        <aside class="drawer-panel absolute top-0 right-0 h-full w-full max-w-md bg-morandi-bg border-l border-morandi-border shadow-drawer flex flex-col">
+            <!-- 抽屜頂部標題 -->
+            <div class="px-6 py-4 bg-white border-b border-morandi-border flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-lg bg-morandi-rose/20 text-morandi-roseDark flex items-center justify-center text-sm">🎛️</span>
+                    <div>
+                        <h3 class="text-sm font-bold text-morandi-text">隱藏房主控制台</h3>
+                        <p class="text-[11px] text-morandi-subtext">Host Control & Multi-Row Manager</p>
+                    </div>
+                </div>
+                <button onclick="closeHostDrawer()" class="p-1.5 rounded-lg text-morandi-subtext hover:text-morandi-text hover:bg-morandi-callout transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- 抽屜內容區 -->
+            <div class="flex-1 overflow-y-auto p-6 space-y-6">
+                
+                <!-- 若尚未取得房主權限（例如一般玩家點開），顯示房主密鑰解鎖框 -->
+                <div id="host-auth-gate" class="hidden p-5 rounded-2xl bg-white border border-morandi-border shadow-notion">
+                    <h4 class="text-sm font-bold text-morandi-text mb-1">🔒 房主身分驗證</h4>
+                    <p class="text-xs text-morandi-subtext mb-4">此控制台僅限房主操作。若您是房主但更換了裝置，請輸入房主接管密鑰（預設：<code class="px-1.5 py-0.5 bg-morandi-callout rounded text-morandi-text">HOST888</code>）。</p>
+                    <div class="flex gap-2">
+                        <input type="password" id="host-passcode-input" placeholder="輸入房主密鑰..." class="flex-1 px-3 py-2 rounded-xl bg-morandi-bg border border-morandi-border text-sm focus:outline-none focus:border-morandi-rose">
+                        <button onclick="verifyHostPasscode()" class="px-4 py-2 rounded-xl bg-morandi-rose text-white text-xs font-semibold hover:bg-morandi-roseDark transition">
+                            解鎖權限
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 房主專屬功能面板 -->
+                <div id="host-controls-body" class="space-y-6">
+                    
+                    <!-- 1. 全場開牌與回合控制 (最核心操作) -->
+                    <div class="p-4 rounded-2xl bg-white border border-morandi-border shadow-notion space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-morandi-text uppercase tracking-wider">⚡ 同步翻牌與回合控制</span>
+                            <span id="drawer-reveal-status" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-morandi-callout text-morandi-subtext">目前蓋牌中</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button onclick="hostTriggerReveal()" class="py-3 px-3 rounded-xl bg-morandi-rose hover:bg-morandi-roseDark text-white font-bold text-xs shadow-sm active:scale-[0.98] transition flex flex-col items-center justify-center gap-1">
+                                <span class="text-base">🎴</span>
+                                <span>全場同步開牌</span>
+                            </button>
+                            <button onclick="hostNextRound()" class="py-3 px-3 rounded-xl bg-morandi-blue hover:bg-morandi-blueDark text-white font-bold text-xs shadow-sm active:scale-[0.98] transition flex flex-col items-center justify-center gap-1">
+                                <span class="text-base">🔄</span>
+                                <span>蓋牌 / 下一回合</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 2. 隱藏房主功能設定 (Stealth & Observer Mode) -->
+                    <div class="p-4 rounded-2xl bg-white border border-morandi-border shadow-notion space-y-3.5">
+                        <div class="text-xs font-bold text-morandi-text uppercase tracking-wider">🥷 隱藏房主功能</div>
+                        
+                        <!-- 隱身模式開關 -->
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <div class="text-xs font-semibold text-morandi-text">隱藏房主身分標籤</div>
+                                <div class="text-[11px] text-morandi-subtext">開啟後卡牌不顯示「房主」皇冠，混入一般玩家中</div>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                <input type="checkbox" id="host-stealth-toggle" onchange="updateHostPrivacySettings()" class="sr-only peer">
+                                <div class="w-9 h-5 bg-morandi-sand rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-morandi-rose"></div>
+                            </label>
+                        </div>
+
+                        <div class="border-t border-morandi-border/60"></div>
+
+                        <!-- 純觀察模式開關 -->
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <div class="text-xs font-semibold text-morandi-text">純出題觀察模式</div>
+                                <div class="text-[11px] text-morandi-subtext">隱藏房主自己的作答卡牌，僅負責出題與主持</div>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                <input type="checkbox" id="host-observer-toggle" onchange="updateHostPrivacySettings()" class="sr-only peer">
+                                <div class="w-9 h-5 bg-morandi-sand rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-morandi-blue"></div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 3. 房主出題與靈感題庫 -->
+                    <div class="p-4 rounded-2xl bg-white border border-morandi-border shadow-notion space-y-3">
+                        <div class="text-xs font-bold text-morandi-text uppercase tracking-wider">📝 發布本回合題目</div>
+                        <textarea id="host-question-input" rows="2" placeholder="輸入題目，例如：說到「台灣夜市必吃美食」第一個想到什麼？"
+                            class="w-full px-3 py-2.5 rounded-xl bg-morandi-bg border border-morandi-border text-xs sm:text-sm text-morandi-text focus:outline-none focus:border-morandi-blue focus:bg-white transition resize-none"></textarea>
+                        
+                        <button onclick="hostPublishQuestion()" class="w-full py-2.5 px-4 rounded-xl bg-morandi-sage hover:bg-morandi-sageDark text-white font-semibold text-xs shadow-sm transition">
+                            更新題目至全房間
+                        </button>
+
+                        <!-- 預設破冰題庫快捷按鈕 -->
+                        <div class="pt-1">
+                            <div class="text-[11px] text-morandi-subtext mb-1.5">✨ 靈感題庫一鍵填入：</div>
+                            <div class="flex flex-wrap gap-1.5" id="preset-questions-list">
+                                <!-- 由 JS 動態生成 -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. 房間多列資料管理 (Multi-Row Data Management) -->
+                    <div class="p-4 rounded-2xl bg-white border border-morandi-border shadow-notion space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-morandi-text uppercase tracking-wider">🗂️ 房間多列資料管理</span>
+                            <span class="text-[11px] font-mono text-morandi-subtext">Sheet: TelepathyData</span>
+                        </div>
+                        <p class="text-[11px] text-morandi-subtext">即時檢視此房間在資料表中的玩家列，可移除離線玩家。</p>
+                        
+                        <div id="host-player-rows-list" class="divide-y divide-morandi-border border border-morandi-border rounded-xl overflow-hidden bg-morandi-bg/50">
+                            <!-- 動態列出玩家多列資料 -->
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 配套 Google Apps Script (Code.gs) 程式碼參考彈窗         -->
+    <!-- ========================================================= -->
+    <div id="gas-code-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div onclick="toggleGasModal(false)" class="absolute inset-0 bg-morandi-text/30 backdrop-blur-xs"></div>
+        <div class="relative w-full max-w-2xl bg-white rounded-2xl border border-morandi-border shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="px-5 py-4 border-b border-morandi-border flex items-center justify-between bg-morandi-bg">
+                <div>
+                    <h3 class="text-sm font-bold text-morandi-text">Google Apps Script 後端程式碼參考 (Code.gs)</h3>
+                    <p class="text-[11px] text-morandi-subtext">對應工作表名稱：<code class="font-mono text-morandi-blueDark">TelepathyData</code>（多列資料架構）</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="copyGasBackendCode()" class="px-3 py-1.5 rounded-lg bg-morandi-blue text-white text-xs font-semibold hover:bg-morandi-blueDark transition">
+                        複製程式碼
+                    </button>
+                    <button onclick="toggleGasModal(false)" class="p-1.5 rounded-lg text-morandi-subtext hover:bg-morandi-callout">
+                        ✕
+                    </button>
+                </div>
+            </div>
+            <div class="p-4 overflow-y-auto bg-[#2F2E2B] text-[#E6E4DD] text-xs font-mono leading-relaxed">
+<pre id="gas-code-block" class="whitespace-pre-wrap select-all">const SHEET_NAME = 'TelepathyData';
+
+function doGet(e) {
+  const roomId = (e.parameter.roomId || '').toUpperCase().trim();
+  const sheet = getOrCreateSheet();
+  const rows = sheet.getDataRange().getValues();
+  const headers = rows[0];
+  
+  const records = [];
+  for (let i = 1; i < rows.length; i++) {
+    const rowObj = {};
+    headers.forEach((h, idx) => rowObj[h] = rows[i][idx]);
+    if (!roomId || String(rowObj.roomId).toUpperCase() === roomId) {
+      records.push(rowObj);
+    }
+  }
+  return ContentService.createTextOutput(JSON.stringify({ status: 'ok', data: records }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.tryLock(5000);
+  try {
+    const payload = JSON.parse(e.postData.contents);
+    const action = payload.action;
+    const roomId = String(payload.roomId || '').toUpperCase().trim();
+    const sheet = getOrCreateSheet();
+    const data = sheet.getDataRange().getValues();
+    const headers = data[0];
+    const now = new Date().toISOString();
+
+    // 1. 建立或更新房間主控列 (ROOM_META)
+    if (action === 'UPSERT_ROOM') {
+      updateOrInsertRow(sheet, data, headers, r => r.roomId === roomId && r.rowType === 'ROOM_META', {
+        roomId: roomId,
+        rowType: 'ROOM_META',
+        playerId: 'META',
+        playerName: payload.hostName || 'Host',
+        role: 'HOST',
+        question: payload.question !== undefined ? payload.question : '等待房主出題中...',
+        answer: '',
+        status: payload.stealthHost ? 'STEALTH' : 'VISIBLE',
+        isRevealed: payload.isRevealed === true ? 'true' : 'false',
+        round: payload.round || 1,
+        updatedAt: now
+      });
+    }
+    // 2. 玩家加入或更新作答列 (PLAYER)
+    else if (action === 'UPSERT_PLAYER') {
+      updateOrInsertRow(sheet, data, headers, r => r.roomId === roomId && r.rowType === 'PLAYER' && r.playerId === payload.playerId, {
+        roomId: roomId,
+        rowType: 'PLAYER',
+        playerId: payload.playerId,
+        playerName: payload.playerName,
+        role: payload.role || 'PLAYER',
+        question: '',
+        answer: payload.answer !== undefined ? payload.answer : '',
+        status: payload.status || 'WAITING',
+        isRevealed: 'false',
+        round: payload.round || 1,
+        updatedAt: now
+      });
+    }
+    // 3. 開啟下一回合 (清空所有玩家答案並蓋牌)
+    else if (action === 'NEXT_ROUND') {
+      for (let i = 1; i < data.length; i++) {
+        if (String(data[i][0]).toUpperCase() === roomId) {
+          if (data[i][1] === 'ROOM_META') {
+            sheet.getRange(i + 1, 9).setValue('false'); // isRevealed
+            sheet.getRange(i + 1, 10).setValue(payload.round); // round
+            sheet.getRange(i + 1, 11).setValue(now);
+          } else if (data[i][1] === 'PLAYER') {
+            sheet.getRange(i + 1, 7).setValue(''); // answer
+            sheet.getRange(i + 1, 8).setValue('WAITING'); // status
+            sheet.getRange(i + 1, 10).setValue(payload.round);
+            sheet.getRange(i + 1, 11).setValue(now);
+          }
+        }
+      }
+    }
+    // 4. 移除指定玩家列
+    else if (action === 'REMOVE_PLAYER') {
+      for (let i = data.length - 1; i >= 1; i--) {
+        if (String(data[i][0]).toUpperCase() === roomId && data[i][2] === payload.playerId) {
+          sheet.deleteRow(i + 1);
+        }
+      }
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({ status: 'ok' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getOrCreateSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_NAME);
+    sheet.appendRow(['roomId', 'rowType', 'playerId', 'playerName', 'role', 'question', 'answer', 'status', 'isRevealed', 'round', 'updatedAt']);
+  }
+  return sheet;
+}
+
+function updateOrInsertRow(sheet, data, headers, predicate, newObj) {
+  for (let i = 1; i < data.length; i++) {
+    const rowObj = {};
+    headers.forEach((h, idx) => rowObj[h] = data[i][idx]);
+    if (predicate(rowObj)) {
+      const updatedRow = headers.map(h => newObj[h] !== undefined ? newObj[h] : rowObj[h]);
+      sheet.getRange(i + 1, 1, 1, headers.length).setValues([updatedRow]);
+      return;
+    }
+  }
+  sheet.appendRow(headers.map(h => newObj[h] !== undefined ? newObj[h] : ''));
+}</pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 核心 JavaScript 邏輯 (GAS 串接、輪詢、3D 狀態機、房主控制)  -->
+    <!-- ========================================================= -->
+    <script>
+        // ==========================================
+        // 1. 嚴格指定常數設定
+        // ==========================================
+        const SHEET_NAME = 'TelepathyData';
+        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbysH0nMRyK4xjouJ-dIP69NPvPIglBttReOJ6zjzPPNtVjZqskD6PgZTX_XToBqtr46/exec";
+
+        // 預設破冰靈感題庫
+        const PRESET_QUESTIONS = [
+            "說到「台灣夜市必吃美食」第一個想到什麼？",
+            "如果中樂透頭獎，第一件要買的東西是什麼？",
+            "世界末日只能帶一樣食物，你會帶什麼？",
+            "用一個形容詞形容今天的自己？",
+            "最想擁有的超能力是什麼？",
+            "去 KTV 必點的經典歌曲或歌手？"
+        ];
+
+        // ==========================================
+        // 2. 全域應用程式狀態 (State Management)
+        // ==========================================
+        const state = {
+            roomId: '',
+            playerId: '',
+            playerName: '',
+            isHost: false,
+            stealthHost: false,     // 隱藏房主身分標籤
+            observerMode: false,    // 純出題觀察模式 (不出現在卡牌列)
+            useLocalMode: false,    // 是否強制使用本機跨分頁模擬模式
+            gasReachable: true,     // GAS 連線健康狀態
+            pollingTimer: null,
+            secretTapCount: 0,
+            lastRevealState: false, // 用於偵測開牌瞬間觸發提示與動畫
+            roomMeta: {
+                question: '等待房主出題中...',
+                isRevealed: false,
+                round: 1,
+                stealthHost: false,
+                updatedAt: ''
+            },
+            players: [] // 多列玩家資料陣列
+        };
+
+        // 跨分頁即時通訊頻道 (本地模擬模式時提供毫秒級同步)
+        const broadcastChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('telepathy_sync_channel') : null;
+        if (broadcastChannel) {
+            broadcastChannel.onmessage = (event) => {
+                if (event.data && event.data.roomId === state.roomId && state.useLocalMode) {
+                    pollRoomData();
+                }
+            };
+        }
+
+        // ==========================================
+        // 3. 初始化與 URL 參數解析
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            // 產生或取得持久化的 Player ID
+            let savedPid = sessionStorage.getItem('tp_player_id');
+            if (!savedPid) {
+                savedPid = 'P_' + Math.random().toString(36).substring(2, 8).toUpperCase();
+                sessionStorage.setItem('tp_player_id', savedPid);
+            }
+            state.playerId = savedPid;
+
+            // 初始化隨機房號
+            regenerateRoomCode();
+
+            // 渲染預設題庫按鈕
+            renderPresetQuestions();
+
+            // 檢查 URL Query Parameter (?room=XXXX)
+            const urlParams = new URLSearchParams(window.location.search);
+            const roomParam = urlParams.get('room');
+            if (roomParam) {
+                document.getElementById('join-room-id').value = roomParam.toUpperCase().trim();
+                showToast(`已自動帶入邀請房號：${roomParam.toUpperCase()}`, 'info');
+            }
+
+            // 載入本機曾建立或加入的房間清單
+            refreshRecentRoomsUI();
+        });
+
+        // 產生 4 碼隨機大寫英數房號 (例如 TP-8492)
+        function regenerateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 4; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            document.getElementById('generated-room-code').textContent = `TP-${code}`;
+        }
+
+        // 切換 GAS 雲端與本機模擬模式
+        function toggleStorageMode(isLocal) {
+            state.useLocalMode = isLocal;
+            updateSyncBadgeUI();
+            if (isLocal) {
+                showToast('已切換至「本地多視窗模擬測試模式」，支援跨分頁即時同步！', 'info');
+                refreshRecentRoomsUI();
+            } else {
+                state.gasReachable = true;
+                showToast('已切換回「GAS 雲端資料表同步模式」', 'info');
+            }
+            if (state.roomId) {
+                pollRoomData();
+            }
+        }
+
+        function updateSyncBadgeUI() {
+            const label = document.getElementById('sync-mode-label');
+            const dot = document.getElementById('sync-dot');
+            const pill = document.getElementById('engine-status-pill');
+
+            if (state.useLocalMode) {
+                label.textContent = '本機模擬';
+                dot.className = 'w-2 h-2 rounded-full bg-morandi-taupe animate-pulse-soft';
+                if (pill) {
+                    pill.textContent = '本機 localStorage 同步中';
+                    pill.className = 'text-[10px] px-2 py-0.5 rounded bg-morandi-taupe/20 text-morandi-text font-semibold';
+                }
+            } else {
+                label.textContent = 'GAS 雲端';
+                dot.className = 'w-2 h-2 rounded-full bg-morandi-sage animate-pulse-soft';
+                if (pill) {
+                    pill.textContent = 'GAS API 連線中';
+                    pill.className = 'text-[10px] px-2 py-0.5 rounded bg-morandi-sage/20 text-morandi-sageDark font-semibold';
+                }
+            }
+        }
+
+        // ==========================================
+        // 4. 房間分流：建立新房間 & 加入現有房間
+        // ==========================================
+        async function handleCreateRoom() {
+            const roomId = document.getElementById('generated-room-code').textContent.trim().toUpperCase();
+            const hostName = document.getElementById('create-host-name').value.trim();
+            const stealth = document.getElementById('create-stealth-host').checked;
+
+            if (!hostName) {
+                showToast('請輸入房主暱稱！', 'error');
+                document.getElementById('create-host-name').focus();
+                return;
+            }
+
+            state.roomId = roomId;
+            state.playerName = hostName;
+            state.isHost = true;
+            state.stealthHost = stealth;
+            state.observerMode = false;
+
+            // 記錄房主身分到本地 session 以便重新整理後恢復
+            saveSessionRoomState();
+
+            // 1. 寫入 ROOM_META 列
+            await apiPost({
+                action: 'UPSERT_ROOM',
+                sheetName: SHEET_NAME,
+                roomId: roomId,
+                hostName: hostName,
+                question: '等待房主出題中...',
+                stealthHost: stealth,
+                isRevealed: false,
+                round: 1
+            });
+
+            // 2. 寫入房主的 PLAYER 列
+            await apiPost({
+                action: 'UPSERT_PLAYER',
+                sheetName: SHEET_NAME,
+                roomId: roomId,
+                playerId: state.playerId,
+                playerName: hostName,
+                role: 'HOST',
+                answer: '',
+                status: 'WAITING',
+                round: 1
+            });
+
+            enterRoomView();
+            showToast(`房間 ${roomId} 建立成功！點擊右下角鎖頭可隨時開啟房主控制台`, 'success');
+        }
+
+        async function handleJoinRoom() {
+            const roomId = document.getElementById('join-room-id').value.trim().toUpperCase();
+            const playerName = document.getElementById('join-player-name').value.trim();
+
+            if (!roomId) {
+                showToast('請輸入要加入的房間代碼！', 'error');
+                document.getElementById('join-room-id').focus();
+                return;
+            }
+            if (!playerName) {
+                showToast('請輸入你的暱稱！', 'error');
+                document.getElementById('join-player-name').focus();
+                return;
+            }
+
+            state.roomId = roomId;
+            state.playerName = playerName;
+            state.isHost = false;
+            state.stealthHost = false;
+            state.observerMode = false;
+
+            saveSessionRoomState();
+
+            // 寫入玩家列至多列資料表
+            await apiPost({
+                action: 'UPSERT_PLAYER',
+                sheetName: SHEET_NAME,
+                roomId: roomId,
+                playerId: state.playerId,
+                playerName: playerName,
+                role: 'PLAYER',
+                answer: '',
+                status: 'WAITING',
+                round: 1
+            });
+
+            enterRoomView();
+            showToast(`已成功加入房間 ${roomId}！`, 'success');
+        }
+
+        function enterRoomView() {
+            document.getElementById('lobby-view').classList.add('hidden');
+            document.getElementById('room-view').classList.remove('hidden');
+            document.getElementById('btn-leave-room').classList.remove('hidden');
+            document.getElementById('display-room-id').textContent = state.roomId;
+            document.getElementById('my-player-badge').textContent = state.playerName;
+
+            // 更新網址列參數方便直接分享
+            try {
+                const newUrl = `${window.location.pathname}?room=${encodeURIComponent(state.roomId)}`;
+                window.history.replaceState({ roomId: state.roomId }, '', newUrl);
+            } catch (e) {}
+
+            // 同步房主 UI 狀態
+            syncHostUIControls();
+
+            // 立即拉取一次資料並啟動 setInterval 輪詢 (每 2.5 秒)
+            pollRoomData();
+            if (state.pollingTimer) clearInterval(state.pollingTimer);
+            state.pollingTimer = setInterval(() => {
+                pollRoomData();
+            }, 2500);
+        }
+
+        function leaveRoom() {
+            if (state.pollingTimer) clearInterval(state.pollingTimer);
+            state.roomId = '';
+            state.isHost = false;
+            state.lastRevealState = false;
+            sessionStorage.removeItem('tp_active_room');
+
+            document.getElementById('room-view').classList.add('hidden');
+            document.getElementById('btn-leave-room').classList.add('hidden');
+            document.getElementById('lobby-view').classList.remove('hidden');
+            closeHostDrawer();
+            refreshRecentRoomsUI();
+
+            try {
+                window.history.replaceState({}, '', window.location.pathname);
+            } catch (e) {}
+        }
+
+        function saveSessionRoomState() {
+            sessionStorage.setItem('tp_active_room', JSON.stringify({
+                roomId: state.roomId,
+                playerName: state.playerName,
+                isHost: state.isHost,
+                stealthHost: state.stealthHost,
+                observerMode: state.observerMode
+            }));
+        }
+
+        // ==========================================
+        // 5. GAS API 串接層 (GET / POST) 與自動降級備援
+        // ==========================================
+        async function apiGetRoomRows(roomId) {
+            if (state.useLocalMode) {
+                return getLocalRoomRows(roomId);
+            }
+
+            try {
+                const url = `${GAS_API_URL}?sheet=${encodeURIComponent(SHEET_NAME)}&roomId=${encodeURIComponent(roomId)}&t=${Date.now()}`;
+                const response = await fetch(url, {
+                    method: 'GET',
+                    redirect: 'follow'
+                });
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                const result = await response.json();
+
+                // 相容常見 GAS 回傳格式 (陣列 或 { data: [...] } 或 { rows: [...] })
+                const rows = Array.isArray(result) ? result : (result.data || result.rows || []);
+                state.gasReachable = true;
+                return rows;
+            } catch (err) {
+                console.warn('[GAS GET 異常，自動降級為本機多列同步模式]', err);
+                if (state.gasReachable) {
+                    state.gasReachable = false;
+                    state.useLocalMode = true;
+                    document.getElementById('toggle-local-mode').checked = true;
+                    updateSyncBadgeUI();
+                    showToast('無法連線至 GAS 端點或尚未部署新腳本，已自動切換為本機模擬同步模式。', 'info');
+                }
+                return getLocalRoomRows(roomId);
+            }
+        }
+
+        async function apiPost(payload) {
+            // 永遠同步寫入本機一份作為快取與離線備援
+            mutateLocalRoomRows(payload);
+
+            if (state.useLocalMode) {
+                if (broadcastChannel) {
+                    broadcastChannel.postMessage({ roomId: payload.roomId, ts: Date.now() });
+                }
+                return { status: 'ok', mode: 'local' };
+            }
+
+            try {
+                // 使用 text/plain;charset=utf-8 避免 GAS CORS OPTIONS preflight 阻擋
+                const response = await fetch(GAS_API_URL, {
+                    method: 'POST',
+                    redirect: 'follow',
+                    headers: {
+                        'Content-Type': 'text/plain;charset=utf-8'
+                    },
+                    body: JSON.stringify({
+                        sheetName: SHEET_NAME,
+                        ...payload
+                    })
+                });
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                const resJson = await response.json();
+                return resJson;
+            } catch (err) {
+                console.warn('[GAS POST 異常，已降級使用本機資料]', err);
+                if (!state.useLocalMode) {
+                    state.useLocalMode = true;
+                    document.getElementById('toggle-local-mode').checked = true;
+                    updateSyncBadgeUI();
+                }
+                if (broadcastChannel) {
+                    broadcastChannel.postMessage({ roomId: payload.roomId, ts: Date.now() });
+                }
+                return { status: 'ok', mode: 'local_fallback' };
+            }
+        }
+
+        // ==========================================
+        // 6. 本機多列資料模擬儲存庫 (完整模擬 Google Sheets 多列結構)
+        // ==========================================
+        function getAllLocalRows() {
+            try {
+                return JSON.parse(localStorage.getItem('TelepathyData_Rows') || '[]');
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveAllLocalRows(rows) {
+            localStorage.setItem('TelepathyData_Rows', JSON.stringify(rows));
+        }
+
+        function getLocalRoomRows(roomId) {
+            const all = getAllLocalRows();
+            return all.filter(r => String(r.roomId).toUpperCase() === String(roomId).toUpperCase());
+        }
+
+        function mutateLocalRoomRows(payload) {
+            let rows = getAllLocalRows();
+            const roomId = String(payload.roomId || '').toUpperCase().trim();
+            const now = new Date().toISOString();
+
+            if (payload.action === 'UPSERT_ROOM') {
+                const idx = rows.findIndex(r => r.roomId === roomId && r.rowType === 'ROOM_META');
+                const existing = idx >= 0 ? rows[idx] : {};
+                const record = {
+                    roomId: roomId,
+                    rowType: 'ROOM_META',
+                    playerId: 'META',
+                    playerName: payload.hostName || existing.playerName || 'Host',
+                    role: 'HOST',
+                    question: payload.question !== undefined ? payload.question : (existing.question || '等待房主出題中...'),
+                    answer: '',
+                    status: payload.stealthHost !== undefined ? (payload.stealthHost ? 'STEALTH' : 'VISIBLE') : (existing.status || 'VISIBLE'),
+                    isRevealed: payload.isRevealed !== undefined ? String(payload.isRevealed) : (existing.isRevealed || 'false'),
+                    round: payload.round !== undefined ? payload.round : (existing.round || 1),
+                    updatedAt: now
+                };
+                if (idx >= 0) rows[idx] = record;
+                else rows.push(record);
+            }
+            else if (payload.action === 'UPSERT_PLAYER') {
+                const idx = rows.findIndex(r => r.roomId === roomId && r.rowType === 'PLAYER' && r.playerId === payload.playerId);
+                const existing = idx >= 0 ? rows[idx] : {};
+                const record = {
+                    roomId: roomId,
+                    rowType: 'PLAYER',
+                    playerId: payload.playerId,
+                    playerName: payload.playerName || existing.playerName || '玩家',
+                    role: payload.role || existing.role || 'PLAYER',
+                    question: '',
+                    answer: payload.answer !== undefined ? payload.answer : (existing.answer || ''),
+                    status: payload.status || existing.status || 'WAITING',
+                    isRevealed: 'false',
+                    round: payload.round || existing.round || 1,
+                    updatedAt: now
+                };
+                if (idx >= 0) rows[idx] = record;
+                else rows.push(record);
+            }
+            else if (payload.action === 'NEXT_ROUND') {
+                rows = rows.map(r => {
+                    if (r.roomId !== roomId) return r;
+                    if (r.rowType === 'ROOM_META') {
+                        return { ...r, isRevealed: 'false', round: payload.round, updatedAt: now };
+                    }
+                    if (r.rowType === 'PLAYER') {
+                        return { ...r, answer: '', status: 'WAITING', round: payload.round, updatedAt: now };
+                    }
+                    return r;
+                });
+            }
+            else if (payload.action === 'REMOVE_PLAYER') {
+                rows = rows.filter(r => !(r.roomId === roomId && r.rowType === 'PLAYER' && r.playerId === payload.playerId));
+            }
+
+            saveAllLocalRows(rows);
+        }
+
+        function refreshRecentRoomsUI() {
+            const rows = getAllLocalRows();
+            const roomIds = [...new Set(rows.filter(r => r.rowType === 'ROOM_META').map(r => r.roomId))];
+            const container = document.getElementById('recent-rooms-container');
+            const list = document.getElementById('recent-rooms-list');
+
+            if (roomIds.length > 0) {
+                container.classList.remove('hidden');
+                list.innerHTML = roomIds.slice(-4).map(id => `
+                    <button type="button" onclick="document.getElementById('join-room-id').value='${id}'"
+                        class="px-2.5 py-1 rounded-lg bg-morandi-callout hover:bg-morandi-blue/20 border border-morandi-border text-xs font-mono font-semibold text-morandi-text transition">
+                        ${id}
+                    </button>
+                `).join('');
+            } else {
+                container.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // 7. 輪詢同步與畫面渲染核心 (Polling & Rendering)
+        // ==========================================
+        async function manualRefresh() {
+            if (!state.roomId) return;
+            const dot = document.getElementById('sync-dot');
+            dot.classList.add('scale-150');
+            await pollRoomData();
+            setTimeout(() => dot.classList.remove('scale-150'), 200);
+            showToast('已同步最新房間狀態', 'info');
+        }
+
+        async function pollRoomData() {
+            if (!state.roomId) return;
+
+            const rows = await apiGetRoomRows(state.roomId);
+            const nowStr = new Date().toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            document.getElementById('sync-time').textContent = nowStr;
+
+            // 解析 ROOM_META 列
+            const metaRow = rows.find(r => r.rowType === 'ROOM_META');
+            if (metaRow) {
+                state.roomMeta = {
+                    question: metaRow.question || '等待房主出題中...',
+                    isRevealed: String(metaRow.isRevealed).toLowerCase() === 'true',
+                    round: Number(metaRow.round) || 1,
+                    stealthHost: metaRow.status === 'STEALTH',
+                    updatedAt: metaRow.updatedAt || ''
+                };
+            }
+
+            // 解析 PLAYER 多列資料 (排除已開啟純觀察模式的房主)
+            const playerRows = rows.filter(r => r.rowType === 'PLAYER' && r.status !== 'OBSERVER');
+            state.players = playerRows;
+
+            // 檢查自己是否被房主移除
+            if (!state.isHost && playerRows.length > 0) {
+                const amIStillInRoom = rows.some(r => r.rowType === 'PLAYER' && r.playerId === state.playerId);
+                if (!amIStillInRoom && metaRow) {
+                    // 若曾經在房間內卻被移除，自動重新註冊或提示
+                }
+            }
+
+            // 偵測「從蓋牌變為開牌」的瞬間，播放提示訊息
+            if (state.roomMeta.isRevealed && !state.lastRevealState) {
+                showToast('🎴 房主已按下開牌！全場同步翻牌！', 'success');
+            }
+            // 偵測「開啟新一回合」清空輸入框
+            if (!state.roomMeta.isRevealed && state.lastRevealState) {
+                document.getElementById('my-answer-input').value = '';
+                showToast(`🔄 第 ${state.roomMeta.round} 回合開始！請重新填答`, 'info');
+            }
+            state.lastRevealState = state.roomMeta.isRevealed;
+
+            renderRoomUI();
+        }
+
+        function renderRoomUI() {
+            const { question, isRevealed, round, stealthHost } = state.roomMeta;
+
+            // 更新頂部回合與進度計數
+            document.getElementById('display-round').textContent = round;
+            document.getElementById('display-question').textContent = question;
+
+            const lockedCount = state.players.filter(p => p.status === 'LOCKED' && String(p.answer).trim() !== '').length;
+            const totalCount = state.players.length;
+            document.getElementById('display-locked-count').textContent = lockedCount;
+            document.getElementById('display-total-count').textContent = totalCount;
+
+            // 更新房間階段徽章
+            const phaseBadge = document.getElementById('room-phase-badge');
+            const drawerStatus = document.getElementById('drawer-reveal-status');
+            if (isRevealed) {
+                phaseBadge.className = 'px-3 py-1.5 rounded-xl bg-morandi-sage/20 text-morandi-sageDark text-xs font-semibold flex items-center gap-1.5';
+                phaseBadge.innerHTML = '<span>✨ 已開牌揭示答案</span>';
+                if (drawerStatus) drawerStatus.textContent = '目前狀態：已開牌';
+            } else {
+                phaseBadge.className = 'px-3 py-1.5 rounded-xl bg-morandi-blue/15 text-morandi-blueDark text-xs font-semibold flex items-center gap-1.5';
+                phaseBadge.innerHTML = '<span>⏳ 玩家作答中（未開牌）</span>';
+                if (drawerStatus) drawerStatus.textContent = '目前狀態：蓋牌中';
+            }
+
+            // 更新我的作答區狀態
+            const mySection = document.getElementById('my-answer-section');
+            const myInput = document.getElementById('my-answer-input');
+            const myBtn = document.getElementById('btn-submit-answer');
+            const myStatusText = document.getElementById('my-answer-status-text');
+
+            if (state.isHost && state.observerMode) {
+                mySection.classList.add('hidden');
+            } else {
+                mySection.classList.remove('hidden');
+                const myRecord = state.players.find(p => p.playerId === state.playerId);
+
+                if (isRevealed) {
+                    myInput.disabled = true;
+                    myBtn.disabled = true;
+                    myBtn.textContent = '已開牌鎖定';
+                    myStatusText.textContent = '本回合已開牌，等待房主開啟下一回合';
+                    myStatusText.className = 'text-xs font-medium text-morandi-sageDark';
+                } else {
+                    myInput.disabled = false;
+                    myBtn.disabled = false;
+                    if (myRecord && myRecord.status === 'LOCKED' && myRecord.answer) {
+                        myBtn.textContent = '更新答案';
+                        myStatusText.textContent = `✓ 已鎖定：「${myRecord.answer}」`;
+                        myStatusText.className = 'text-xs font-semibold text-morandi-sageDark';
+                        // 若輸入框為空且尚未聚焦，自動帶入已鎖定的答案
+                        if (!myInput.value && document.activeElement !== myInput) {
+                            myInput.value = myRecord.answer;
+                        }
+                    } else {
+                        myBtn.textContent = '鎖定答案';
+                        myStatusText.textContent = '尚未鎖定答案';
+                        myStatusText.className = 'text-xs font-medium text-morandi-subtext';
+                    }
+                }
+            }
+
+            // 計算默契配對統計 (正規化比對：去空白、轉小寫)
+            const answerFrequency = {};
+            if (isRevealed) {
+                state.players.forEach(p => {
+                    const norm = normalizeAnswer(p.answer);
+                    if (norm) {
+                        answerFrequency[norm] = (answerFrequency[norm] || 0) + 1;
+                    }
+                });
+            }
+
+            // 渲染開牌後的默契結算橫幅
+            renderTelepathyBanner(isRevealed, answerFrequency, totalCount);
+
+            // 渲染 3D 玩家卡牌網格 (採用 DOM diffing 保留 3D 翻轉平滑過渡動畫)
+            renderPlayerCardsGrid(isRevealed, stealthHost, answerFrequency);
+
+            // 更新房主控制台內的玩家多列清單
+            if (state.isHost) {
+                renderHostPlayerRowsList();
+            }
+        }
+
+        function normalizeAnswer(ans) {
+            return String(ans || '').trim().toLowerCase().replace(/\s+/g, '');
+        }
+
+        function renderTelepathyBanner(isRevealed, freqMap, totalPlayers) {
+            const banner = document.getElementById('telepathy-result-banner');
+            if (!isRevealed || totalPlayers === 0) {
+                banner.classList.add('hidden');
+                return;
+            }
+
+            banner.classList.remove('hidden');
+
+            // 找出最高出現次數的答案
+            let maxCount = 0;
+            let topNormalized = '';
+            Object.entries(freqMap).forEach(([norm, count]) => {
+                if (count > maxCount) {
+                    maxCount = count;
+                    topNormalized = norm;
+                }
+            });
+
+            const titleEl = document.getElementById('telepathy-summary-title');
+            const descEl = document.getElementById('telepathy-summary-desc');
+            const pctEl = document.getElementById('telepathy-score-pct');
+
+            if (maxCount >= 2) {
+                // 找回原始大小寫顯示文字
+                const samplePlayer = state.players.find(p => normalizeAnswer(p.answer) === topNormalized);
+                const displayAns = samplePlayer ? samplePlayer.answer : topNormalized;
+                const matchPct = Math.round((maxCount / totalPlayers) * 100);
+
+                pctEl.textContent = `${matchPct}%`;
+                if (maxCount === totalPlayers && totalPlayers >= 2) {
+                    titleEl.textContent = `🎉 全員大滿貫！「${displayAns}」達成 100% 完美心電感應！`;
+                    descEl.textContent = `全場 ${totalPlayers} 位玩家寫出了完全相同的答案，默契爆表！`;
+                } else {
+                    titleEl.textContent = `💫 產生心電感應！共有 ${maxCount} 位玩家同時寫下「${displayAns}」`;
+                    descEl.textContent = `所有產生共鳴配對的卡牌已標示綠色光暈徽章。`;
+                }
+            } else {
+                pctEl.textContent = `0%`;
+                titleEl.textContent = `🌈 各自精彩！本回合沒有完全相同的答案`;
+                descEl.textContent = `每位玩家都有獨特的想法，下一回合再接再厲！`;
+            }
+        }
+
+        function renderPlayerCardsGrid(isRevealed, stealthHost, answerFrequency) {
+            const grid = document.getElementById('cards-grid');
+            const existingIds = new Set(Array.from(grid.children).map(el => el.dataset.playerId));
+            const currentIds = new Set(state.players.map(p => p.playerId));
+
+            // 移除已離開的玩家 DOM
+            Array.from(grid.children).forEach(el => {
+                if (!currentIds.has(el.dataset.playerId)) {
+                    el.remove();
+                }
+            });
+
+            if (state.players.length === 0) {
+                if (!document.getElementById('empty-cards-placeholder')) {
+                    grid.innerHTML = `
+                        <div id="empty-cards-placeholder" class="col-span-full py-12 text-center bg-white/60 rounded-2xl border border-dashed border-morandi-border">
+                            <p class="text-sm text-morandi-subtext">目前房間內尚無玩家卡牌，快分享房號邀請大家加入吧！</p>
+                        </div>
+                    `;
+                }
+                return;
+            } else {
+                const placeholder = document.getElementById('empty-cards-placeholder');
+                if (placeholder) placeholder.remove();
+            }
+
+            state.players.forEach(player => {
+                const isMe = player.playerId === state.playerId;
+                const isLocked = player.status === 'LOCKED' && String(player.answer).trim() !== '';
+                const showHostCrown = (player.role === 'HOST') && !stealthHost;
+                const normAns = normalizeAnswer(player.answer);
+                const matchCount = isRevealed && normAns ? (answerFrequency[normAns] || 0) : 0;
+                const isMatched = matchCount >= 2;
+
+                let cardWrapper = grid.querySelector(`[data-player-id="${player.playerId}"]`);
+                if (!cardWrapper) {
+                    cardWrapper = document.createElement('div');
+                    cardWrapper.dataset.playerId = player.playerId;
+                    cardWrapper.className = 'perspective-container h-52 sm:h-60 select-none';
+                    cardWrapper.innerHTML = `
+                        <div class="card-inner shadow-notion">
+                            <!-- 卡片背面 (未開牌) -->
+                            <div class="card-face card-back p-4 flex flex-col justify-between">
+                                <div class="morandi-pattern absolute inset-0 pointer-events-none"></div>
+                                <div class="relative z-10 flex items-center justify-between">
+                                    <span class="badge-role text-[11px] font-semibold px-2 py-0.5 rounded-md"></span>
+                                    <span class="badge-me hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-morandi-blue text-white">你</span>
+                                </div>
+                                <div class="relative z-10 my-auto flex flex-col items-center">
+                                    <div class="back-icon-box w-12 h-12 rounded-2xl flex items-center justify-center text-xl mb-2 transition-colors"></div>
+                                    <div class="back-player-name text-sm sm:text-base font-bold text-morandi-text truncate max-w-full px-1"></div>
+                                </div>
+                                <div class="relative z-10">
+                                    <div class="back-status-pill text-xs font-medium py-1.5 px-3 rounded-xl border"></div>
+                                </div>
+                            </div>
+
+                            <!-- 卡片正面 (開牌揭示) -->
+                            <div class="card-face card-front p-4 flex flex-col justify-between">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span class="front-player-name text-xs font-bold text-morandi-subtext truncate"></span>
+                                    <span class="front-match-badge hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-morandi-sage text-white shrink-0"></span>
+                                </div>
+                                <div class="my-auto py-2 px-1 flex items-center justify-center">
+                                    <p class="front-answer-text text-lg sm:text-xl font-bold text-morandi-text break-words leading-snug"></p>
+                                </div>
+                                <div class="flex items-center justify-center">
+                                    <span class="front-footer-tag text-[11px] text-morandi-taupe"></span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    grid.appendChild(cardWrapper);
+                }
+
+                // 切換 3D 翻牌 Class
+                if (isRevealed) {
+                    cardWrapper.classList.add('card-flipped');
+                } else {
+                    cardWrapper.classList.remove('card-flipped');
+                }
+
+                // 更新牌背內容
+                const roleBadge = cardWrapper.querySelector('.badge-role');
+                if (showHostCrown) {
+                    roleBadge.textContent = '👑 房主';
+                    roleBadge.className = 'badge-role text-[11px] font-semibold px-2 py-0.5 rounded-md bg-morandi-rose/20 text-morandi-roseDark';
+                } else {
+                    roleBadge.textContent = '玩家';
+                    roleBadge.className = 'badge-role text-[11px] font-medium px-2 py-0.5 rounded-md bg-morandi-callout text-morandi-subtext';
+                }
+
+                const meBadge = cardWrapper.querySelector('.badge-me');
+                meBadge.classList.toggle('hidden', !isMe);
+
+                cardWrapper.querySelector('.back-player-name').textContent = player.playerName;
+
+                const iconBox = cardWrapper.querySelector('.back-icon-box');
+                const statusPill = cardWrapper.querySelector('.back-status-pill');
+
+                if (isLocked) {
+                    iconBox.textContent = '🔒';
+                    iconBox.className = 'back-icon-box w-12 h-12 rounded-2xl bg-morandi-sage/20 text-morandi-sageDark flex items-center justify-center text-xl mb-2 transition-colors';
+                    statusPill.textContent = '已鎖定答案';
+                    statusPill.className = 'back-status-pill text-xs font-semibold py-1.5 px-3 rounded-xl bg-morandi-sage/15 border border-morandi-sage/40 text-morandi-sageDark';
+                } else {
+                    iconBox.textContent = '💭';
+                    iconBox.className = 'back-icon-box w-12 h-12 rounded-2xl bg-morandi-callout text-morandi-taupe flex items-center justify-center text-xl mb-2 transition-colors';
+                    statusPill.textContent = '思考中...';
+                    statusPill.className = 'back-status-pill text-xs font-medium py-1.5 px-3 rounded-xl bg-morandi-bg border border-morandi-border text-morandi-subtext';
+                }
+
+                // 更新牌面 (正面) 內容
+                const cardFront = cardWrapper.querySelector('.card-front');
+                cardFront.querySelector('.front-player-name').textContent = `${showHostCrown ? '👑 ' : ''}${player.playerName}`;
+
+                const matchBadge = cardFront.querySelector('.front-match-badge');
+                if (isMatched) {
+                    cardFront.classList.add('telepathy-match');
+                    matchBadge.classList.remove('hidden');
+                    matchBadge.textContent = `✨ 默契 x${matchCount}`;
+                } else {
+                    cardFront.classList.remove('telepathy-match');
+                    matchBadge.classList.add('hidden');
+                }
+
+                const ansEl = cardFront.querySelector('.front-answer-text');
+                if (isLocked) {
+                    ansEl.textContent = player.answer;
+                    ansEl.className = 'front-answer-text text-lg sm:text-xl font-bold text-morandi-text break-words leading-snug';
+                } else {
+                    ansEl.textContent = '（未作答）';
+                    ansEl.className = 'front-answer-text text-sm font-medium text-morandi-taupe italic';
+                }
+
+                cardFront.querySelector('.front-footer-tag').textContent = isMatched ? '心電感應成功' : `第 ${state.roomMeta.round} 回合`;
+            });
+        }
+
+        // ==========================================
+        // 8. 玩家作答送出邏輯
+        // ==========================================
+        async function submitMyAnswer() {
+            if (state.roomMeta.isRevealed) {
+                showToast('目前已開牌，無法修改答案！', 'error');
+                return;
+            }
+            const input = document.getElementById('my-answer-input');
+            const answer = input.value.trim();
+
+            if (!answer) {
+                showToast('請先輸入你的答案再鎖定！', 'error');
+                input.focus();
+                return;
+            }
+
+            const btn = document.getElementById('btn-submit-answer');
+            btn.disabled = true;
+            btn.textContent = '傳送中...';
+
+            await apiPost({
+                action: 'UPSERT_PLAYER',
+                sheetName: SHEET_NAME,
+                roomId: state.roomId,
+                playerId: state.playerId,
+                playerName: state.playerName,
+                role: state.isHost ? 'HOST' : 'PLAYER',
+                answer: answer,
+                status: 'LOCKED',
+                round: state.roomMeta.round
+            });
+
+            await pollRoomData();
+            showToast('答案已成功鎖定！等待全場開牌', 'success');
+        }
+
+        // ==========================================
+        // 9. 隱藏房主控制台邏輯 (Hidden Host Console)
+        // ==========================================
+        function handleSecretTitleTap() {
+            state.secretTapCount++;
+            if (state.secretTapCount >= 3) {
+                state.secretTapCount = 0;
+                openHostDrawer();
+            }
+            setTimeout(() => { state.secretTapCount = 0; }, 1200);
+        }
+
+        function openHostDrawer() {
+            const overlay = document.getElementById('host-drawer-overlay');
+            overlay.classList.remove('hidden');
+            syncHostUIControls();
+        }
+
+        function closeHostDrawer() {
+            document.getElementById('host-drawer-overlay').classList.add('hidden');
+        }
+
+        function syncHostUIControls() {
+            const authGate = document.getElementById('host-auth-gate');
+            const controlsBody = document.getElementById('host-controls-body');
+            const triggerDot = document.getElementById('host-trigger-dot');
+            const quickIndicator = document.getElementById('host-quick-indicator');
+
+            if (state.isHost) {
+                authGate.classList.add('hidden');
+                controlsBody.classList.remove('hidden');
+                triggerDot.classList.remove('hidden');
+                if (quickIndicator) quickIndicator.classList.remove('hidden');
+
+                document.getElementById('host-stealth-toggle').checked = state.stealthHost;
+                document.getElementById('host-observer-toggle').checked = state.observerMode;
+                if (state.roomMeta.question && state.roomMeta.question !== '等待房主出題中...') {
+                    const qInput = document.getElementById('host-question-input');
+                    if (!qInput.value) qInput.value = state.roomMeta.question;
+                }
+                renderHostPlayerRowsList();
+            } else {
+                authGate.classList.remove('hidden');
+                controlsBody.classList.add('hidden');
+                triggerDot.classList.add('hidden');
+                if (quickIndicator) quickIndicator.classList.add('hidden');
+            }
+        }
+
+        function verifyHostPasscode() {
+            const code = document.getElementById('host-passcode-input').value.trim();
+            if (code === 'HOST888' || code.toUpperCase() === state.roomId) {
+                state.isHost = true;
+                saveSessionRoomState();
+                syncHostUIControls();
+                showToast('已解鎖房主控制台權限！', 'success');
+            } else {
+                showToast('密鑰錯誤（提示：預設為 HOST888 或輸入當前房號）', 'error');
+            }
+        }
+
+        // 房主隱身模式 / 純觀察模式切換
+        async function updateHostPrivacySettings() {
+            if (!state.isHost) return;
+            state.stealthHost = document.getElementById('host-stealth-toggle').checked;
+            state.observerMode = document.getElementById('host-observer-toggle').checked;
+            saveSessionRoomState();
+
+            // 更新 ROOM_META 的隱身狀態
+            await apiPost({
+                action: 'UPSERT_ROOM',
+                sheetName: SHEET_NAME,
+                roomId: state.roomId,
+                hostName: state.playerName,
+                question: state.roomMeta.question,
+                stealthHost: state.stealthHost,
+                isRevealed: state.roomMeta.isRevealed,
+                round: state.roomMeta.round
+            });
+
+            // 更新房主自己的 PLAYER 列狀態 (OBSERVER 或 WAITING/LOCKED)
+            const myExisting = state.players.find(p => p.playerId === state.playerId);
+            await apiPost({
+                action: 'UPSERT_PLAYER',
+                sheetName: SHEET_NAME,
+                roomId: state.roomId,
+                playerId: state.playerId,
+                playerName: state.playerName,
+                role: 'HOST',
+                answer: myExisting ? myExisting.answer : '',
+                status: state.observerMode ? 'OBSERVER' : (myExisting && myExisting.answer ? 'LOCKED' : 'WAITING'),
+                round: state.roomMeta.round
+            });
+
+            await pollRoomData();
+            showToast('已更新房主隱私顯示設定', 'info');
+        }
+
+        // 房主發布新題目
+        async function hostPublishQuestion() {
+            if (!state.isHost) return;
+            const qText = document.getElementById('host-question-input').value.trim();
+            if (!qText) {
+                showToast('請輸入題目內容！', 'error');
+                return;
+            }
+
+            await apiPost({
+                action: 'UPSERT_ROOM',
+                sheetName: SHEET_NAME,
+                roomId: state.roomId,
+                hostName: state.playerName,
+                question: qText,
+                stealthHost: state.stealthHost,
+                isRevealed: state.roomMeta.isRevealed,
+                round: state.roomMeta.round
+            });
+
+            await pollRoomData();
+            showToast('題目已同步更新至全房間！', 'success');
+        }
+
+        // 房主按下「全場同步開牌」
+        async function hostTriggerReveal() {
+            if (!state.isHost) return;
+            await apiPost({
+                action: 'UPSERT_ROOM',
+                sheetName: SHEET_NAME,
+                roomId: state.roomId,
+                hostName: state.playerName,
+                question: state.roomMeta.question,
+                stealthHost: state.stealthHost,
+                isRevealed: true,
+                round: state.roomMeta.round
+            });
+
+            closeHostDrawer();
+            await pollRoomData();
+        }
+
+        // 房主按下「蓋牌 / 下一回合」
+        async function hostNextRound() {
+            if (!state.isHost) return;
+            const nextRoundNum = (Number(state.roomMeta.round) || 1) + 1;
+
+            await apiPost({
+                action: 'NEXT_ROUND',
+                sheetName: SHEET_NAME,
+                roomId: state.roomId,
+                round: nextRoundNum
+            });
+
+            document.getElementById('my-answer-input').value = '';
+            closeHostDrawer();
+            await pollRoomData();
+        }
+
+        // 房主移除特定玩家多列資料
+        async function hostKickPlayer(targetPlayerId, targetName) {
+            if (!state.isHost) return;
+            await apiPost({
+                action: 'REMOVE_PLAYER',
+                sheetName: SHEET_NAME,
+                roomId: state.roomId,
+                playerId: targetPlayerId
+            });
+            await pollRoomData();
+            showToast(`已移除玩家「${targetName}」`, 'info');
+        }
+
+        function renderHostPlayerRowsList() {
+            const container = document.getElementById('host-player-rows-list');
+            if (!container) return;
+
+            if (state.players.length === 0) {
+                container.innerHTML = `<div class="p-3 text-xs text-morandi-subtext text-center">尚無玩家資料列</div>`;
+                return;
+            }
+
+            container.innerHTML = state.players.map(p => `
+                <div class="p-2.5 flex items-center justify-between gap-2 text-xs bg-white">
+                    <div class="min-w-0">
+                        <div class="font-semibold text-morandi-text truncate">
+                            ${p.role === 'HOST' ? '👑 ' : ''}${escapeHtml(p.playerName)}
+                            <span class="text-[10px] font-mono text-morandi-taupe">(${p.playerId})</span>
+                        </div>
+                        <div class="text-[11px] text-morandi-subtext truncate">
+                            狀態：${p.status === 'LOCKED' ? '已鎖定' : '思考中'} ${p.answer ? `・答案：${escapeHtml(p.answer)}` : ''}
+                        </div>
+                    </div>
+                    ${p.playerId !== state.playerId ? `
+                        <button onclick="hostKickPlayer('${p.playerId}', '${escapeHtml(p.playerName)}')"
+                            class="px-2 py-1 rounded-lg text-[11px] font-medium text-morandi-roseDark hover:bg-morandi-rose/15 transition shrink-0">
+                            移除
+                        </button>
+                    ` : `<span class="text-[10px] text-morandi-subtext px-2">房主本人</span>`}
+                </div>
+            `).join('');
+        }
+
+        function renderPresetQuestions() {
+            const container = document.getElementById('preset-questions-list');
+            container.innerHTML = PRESET_QUESTIONS.map((q, idx) => `
+                <button type="button" onclick="document.getElementById('host-question-input').value = PRESET_QUESTIONS[${idx}]"
+                    class="text-left text-[11px] px-2.5 py-1 rounded-lg bg-morandi-callout hover:bg-morandi-blue/15 text-morandi-text border border-morandi-border transition truncate max-w-full">
+                    ${q}
+                </button>
+            `).join('');
+        }
+
+        // ==========================================
+        // 10. 工具函式 (Toast 通知、剪貼簿複製、GAS 程式碼彈窗)
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            let badgeColor = 'bg-morandi-blue';
+            if (type === 'success') badgeColor = 'bg-morandi-sage';
+            if (type === 'error') badgeColor = 'bg-morandi-rose';
+
+            toast.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl bg-white/95 backdrop-blur border border-morandi-border shadow-notion-hover text-xs sm:text-sm font-medium text-morandi-text transition-all duration-300 transform translate-y-0 opacity-100';
+            toast.innerHTML = `
+                <span class="w-2 h-2 rounded-full ${badgeColor} shrink-0"></span>
+                <span class="flex-1">${escapeHtml(message)}</span>
+            `;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function copyInviteLink(roomId) {
+            const cleanId = String(roomId || '').trim().toUpperCase();
+            if (!cleanId) return;
+
+            const shareUrl = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(cleanId)}`;
+            const textToCopy = `【雲端心電感應】邀請你加入房間 ${cleanId}！\n點擊連結直接加入：${shareUrl}`;
+
+            // 使用 execCommand('copy') 確保在各種 iFrame 與瀏覽器環境皆可正常複製
+            const textarea = document.createElement('textarea');
+            textarea.value = textToCopy;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(`已複製房號 ${cleanId} 與邀請連結！`, 'success');
+            } catch (err) {
+                showToast(`房號：${cleanId}（請手動複製）`, 'info');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function toggleGasModal(show) {
+            const modal = document.getElementById('gas-code-modal');
+            if (show) modal.classList.remove('hidden');
+            else modal.classList.add('hidden');
+        }
+
+        function copyGasBackendCode() {
+            const code = document.getElementById('gas-code-block').textContent;
+            const textarea = document.createElement('textarea');
+            textarea.value = code;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('已複製 GAS 後端程式碼 (Code.gs)！', 'success');
+            } catch (e) {
+                showToast('複製失敗，請手動選取程式碼複製', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
