@@ -1,0 +1,2280 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>存錢星球 Save My Dream ✨</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & Fredoka -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cosmic: {
+              deep: '#0d0924',
+              dark: '#18113c',
+              purple: '#2e1d6b',
+              lavender: '#b892ff',
+              pink: '#ff9ecd',
+              gold: '#ffd66b',
+              blue: '#5ce1e6',
+            }
+          },
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'sans-serif'],
+            display: ['"Fredoka"', '"Noto Sans TC"', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 18% 15%, #372378 0%, #19113b 45%, #0a071d 100%);
+      color: #f8f5ff;
+      font-family: 'Noto Sans TC', sans-serif;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* 背景柔和光暈 */
+    .nebula-glow {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(90px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.45;
+    }
+
+    .glow-1 {
+      width: 420px;
+      height: 420px;
+      background: #8a5cf6;
+      top: -100px;
+      left: -80px;
+      animation: floatSlow 12s ease-in-out infinite alternate;
+    }
+
+    .glow-2 {
+      width: 380px;
+      height: 380px;
+      background: #ff7eb3;
+      bottom: 5%;
+      right: -90px;
+      animation: floatSlow 14s ease-in-out infinite alternate-reverse;
+    }
+
+    .glow-3 {
+      width: 300px;
+      height: 300px;
+      background: #38bdf8;
+      top: 45%;
+      left: 40%;
+      opacity: 0.22;
+      animation: floatSlow 16s ease-in-out infinite alternate;
+    }
+
+    /* 星空畫布 */
+    #starfield {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .star {
+      position: absolute;
+      background: #ffffff;
+      border-radius: 50%;
+      animation: twinkle var(--duration, 3s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
+    }
+
+    @keyframes twinkle {
+      0%, 100% {
+        opacity: 0.2;
+        transform: scale(0.8);
+      }
+      50% {
+        opacity: 1;
+        transform: scale(1.35);
+        box-shadow: 0 0 8px #fff, 0 0 14px #ffd66b;
+      }
+    }
+
+    @keyframes floatSlow {
+      0% {
+        transform: translateY(0px) translateX(0px) rotate(0deg);
+      }
+      100% {
+        transform: translateY(-18px) translateX(10px) rotate(4deg);
+      }
+    }
+
+    @keyframes planetBob {
+      0%, 100% {
+        transform: translateY(0px);
+      }
+      50% {
+        transform: translateY(-10px);
+      }
+    }
+
+    @keyframes orbitSpin {
+      0% {
+        transform: rotate(-16deg) scale(1);
+      }
+      50% {
+        transform: rotate(-13deg) scale(1.03);
+      }
+      100% {
+        transform: rotate(-16deg) scale(1);
+      }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% {
+        box-shadow: 0 0 35px rgba(255, 214, 107, 0.45), 0 0 70px rgba(255, 158, 205, 0.35);
+      }
+      50% {
+        box-shadow: 0 0 55px rgba(255, 214, 107, 0.8), 0 0 100px rgba(255, 158, 205, 0.65);
+      }
+    }
+
+    @keyframes popIn {
+      0% {
+        opacity: 0;
+        transform: scale(0.86) translateY(18px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .animate-pop-in {
+      animation: popIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 玻璃擬態卡片 */
+    .glass-card {
+      background: rgba(29, 20, 68, 0.62);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(184, 146, 255, 0.28);
+      box-shadow: 0 12px 35px rgba(7, 4, 24, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      border-radius: 1.5rem;
+    }
+
+    .glass-subcard {
+      background: rgba(17, 12, 43, 0.58);
+      border: 1px solid rgba(184, 146, 255, 0.22);
+      border-radius: 1.15rem;
+      transition: all 0.25s ease;
+    }
+
+    .glass-subcard:hover {
+      border-color: rgba(255, 214, 107, 0.5);
+      transform: translateY(-2px);
+    }
+
+    /* 圓角玻璃發光按鈕 */
+    .btn-cosmic {
+      position: relative;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, rgba(184, 146, 255, 0.35), rgba(255, 158, 205, 0.35));
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 0 18px rgba(184, 146, 255, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+      transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+      cursor: pointer;
+    }
+
+    .btn-cosmic:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 0 26px rgba(255, 158, 205, 0.7), 0 0 12px rgba(255, 214, 107, 0.5);
+      border-color: rgba(255, 214, 107, 0.8);
+    }
+
+    .btn-cosmic:active {
+      transform: scale(0.95);
+    }
+
+    .btn-gold {
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #ffd66b 0%, #ff9ecd 100%);
+      color: #1c103b;
+      font-weight: 800;
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 0 22px rgba(255, 214, 107, 0.55);
+      transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+      cursor: pointer;
+    }
+
+    .btn-gold:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 0 30px rgba(255, 214, 107, 0.85);
+    }
+
+    .btn-gold:active {
+      transform: scale(0.95);
+    }
+
+    /* 漂浮裝飾星球 */
+    .floating-planet {
+      animation: planetBob 5s ease-in-out infinite;
+    }
+
+    .planet-ring {
+      animation: orbitSpin 6s ease-in-out infinite;
+    }
+
+    /* 星球能量進度條 */
+    .progress-track {
+      height: 22px;
+      background: rgba(11, 8, 30, 0.85);
+      border-radius: 9999px;
+      border: 1px solid rgba(184, 146, 255, 0.35);
+      padding: 3px;
+      position: relative;
+      overflow: visible;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #5ce1e6 0%, #b892ff 45%, #ff9ecd 78%, #ffd66b 100%);
+      box-shadow: 0 0 16px rgba(255, 158, 205, 0.75);
+      transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+      min-width: 0%;
+    }
+
+    .progress-planet-knob {
+      position: absolute;
+      right: -14px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #fff7d6, #ffd66b 55%, #ff9ecd 100%);
+      box-shadow: 0 0 16px #ffd66b, 0 0 28px rgba(255, 158, 205, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      z-index: 5;
+      transition: transform 0.3s ease;
+    }
+
+    /* 輸入框樣式 */
+    .cosmic-input {
+      background: rgba(12, 8, 32, 0.75);
+      border: 1px solid rgba(184, 146, 255, 0.35);
+      border-radius: 0.95rem;
+      color: #ffffff;
+      padding: 0.68rem 0.95rem;
+      width: 100%;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    .cosmic-input:focus {
+      border-color: #ffd66b;
+      box-shadow: 0 0 0 3px rgba(255, 214, 107, 0.2);
+    }
+
+    .cosmic-input::placeholder {
+      color: rgba(216, 204, 255, 0.45);
+    }
+
+    /* 標誌選擇按鈕 */
+    .icon-chip {
+      transition: all 0.18s ease;
+      cursor: pointer;
+    }
+    .icon-chip:hover {
+      transform: scale(1.08);
+      border-color: rgba(255, 214, 107, 0.75);
+    }
+    .icon-chip.active {
+      background: linear-gradient(135deg, rgba(255, 214, 107, 0.35), rgba(255, 158, 205, 0.35));
+      border-color: #ffd66b;
+      box-shadow: 0 0 14px rgba(255, 214, 107, 0.45);
+      transform: scale(1.06);
+    }
+
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(13, 9, 36, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(184, 146, 255, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 158, 205, 0.65);
+    }
+
+    /* 慶祝粒子畫布 */
+    #celebrationCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 80;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-pink-400/30 selection:text-yellow-200">
+  <!-- 背景光暈與星空 -->
+  <div class="nebula-glow glow-1"></div>
+  <div class="nebula-glow glow-2"></div>
+  <div class="nebula-glow glow-3"></div>
+  <div id="starfield"></div>
+  <canvas id="celebrationCanvas"></canvas>
+
+  <!-- Toast 提示訊息 -->
+  <div id="toastContainer" class="fixed top-5 right-5 z-50 flex flex-col gap-2.5 pointer-events-none max-w-xs sm:max-w-sm"></div>
+
+  <!-- 1. 情緒價值滿滿的達標慶祝彈窗 -->
+  <div id="goalModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-md p-4 overflow-y-auto">
+    <div class="glass-card max-w-lg w-full p-6 sm:p-8 text-center relative border-2 border-yellow-300/80 animate-pop-in" style="animation: popIn 0.45s ease-out forwards, pulseGlow 3s ease-in-out infinite;">
+      <div id="goalModalHeroMedia" class="mb-3 flex justify-center">
+        <div class="text-6xl sm:text-7xl animate-[planetBob_2.5s_ease-in-out_infinite]">🪐👑✨</div>
+      </div>
+
+      <div class="mb-2">
+        <span class="inline-block px-3.5 py-1 rounded-full text-xs font-extrabold tracking-widest bg-gradient-to-r from-yellow-300/30 to-pink-400/30 text-yellow-200 border border-yellow-300/50">
+          ✨ 100% 夢想星球點亮達成 ✨
+        </span>
+      </div>
+
+      <h3 class="text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 via-pink-200 to-cyan-200 mb-3">
+        太閃耀了！你真的做到了！
+      </h3>
+
+      <div class="bg-[#120b33]/80 border border-pink-300/30 rounded-2xl p-4 sm:p-5 mb-5 text-left space-y-2.5 shadow-inner">
+        <p id="goalModalMainText" class="text-white font-bold text-base sm:text-lg leading-relaxed">
+          你成功為「夢想」存滿了目標金額！
+        </p>
+        <p id="goalModalEmotionalLetter" class="text-purple-100/90 text-sm leading-relaxed">
+          這一路上的每一次克制、每一筆小小的累積，都沒有白費。你親手把「想要」變成了「擁有」，請一定要好好擁抱並肯定這麼自律又閃閃發光的自己！💛
+        </p>
+        <div class="pt-2 border-t border-white/10 flex items-center justify-between text-xs text-yellow-200/90">
+          <span id="goalModalStats">🌟 達成日期：今天</span>
+          <span>💖 宇宙為你喝采</span>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3">
+        <button onclick="openBatchCreateFromGoal()" class="btn-gold px-6 py-3.5 text-sm sm:text-base flex-1 flex items-center justify-center gap-2">
+          <span>🚀</span> 立即建立下一個新夢想
+        </button>
+        <button onclick="closeGoalModal()" class="btn-cosmic px-5 py-3.5 text-sm flex items-center justify-center">
+          先欣賞這份榮耀 ✨
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 一次建立多個夢想目標彈窗 (可同時新增多筆目標 + 選標誌 + 傳照片) -->
+  <div id="batchDreamModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-md p-3 sm:p-5 overflow-y-auto">
+    <div class="glass-card max-w-3xl w-full p-5 sm:p-7 relative border border-purple-300/45 animate-pop-in my-auto max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between gap-3 pb-4 border-b border-white/10">
+        <div>
+          <h3 class="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
+            <span>🪐</span> 一次建立多個夢想星球
+          </h3>
+          <p class="text-xs sm:text-sm text-purple-200/80 mt-0.5">
+            可同時新增買車、買房、旅遊等多個目標，自由挑選標誌並上傳專屬夢想照片！
+          </p>
+        </div>
+        <button onclick="closeBatchDreamModal()" class="text-purple-200/75 hover:text-white text-xl px-2.5 py-1 rounded-xl hover:bg-white/10 cursor-pointer">✕</button>
+      </div>
+
+      <!-- 動態多筆目標表單列表 -->
+      <div id="batchRowsContainer" class="space-y-4 overflow-y-auto py-4 pr-1 flex-1">
+        <!-- 由 JS 動態生成列 -->
+      </div>
+
+      <!-- 底部操作列 -->
+      <div class="pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <button type="button" onclick="addBatchDreamRow()" class="btn-cosmic w-full sm:w-auto px-5 py-2.5 text-sm flex items-center justify-center gap-2">
+          <span>➕</span> 再加一顆夢想目標
+        </button>
+
+        <div class="flex items-center gap-3 w-full sm:w-auto">
+          <button type="button" onclick="closeBatchDreamModal()" class="btn-cosmic flex-1 sm:flex-initial px-5 py-2.5 text-sm">
+            取消
+          </button>
+          <button type="button" onclick="submitBatchDreams()" class="btn-gold flex-1 sm:flex-initial px-7 py-2.5 text-sm sm:text-base">
+            ✨ 全部建立進星系
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 編輯單一夢想目標彈窗 (可改名稱、金額、標誌、用途、上傳/更換照片) -->
+  <div id="editDreamModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="glass-card max-w-lg w-full p-6 sm:p-7 relative border border-purple-300/40 animate-pop-in my-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-bold text-white flex items-center gap-2">
+          <span>✏️</span> 編輯夢想星球與照片
+        </h3>
+        <button onclick="closeEditDreamModal()" class="text-purple-200/70 hover:text-white text-lg px-2 cursor-pointer">✕</button>
+      </div>
+
+      <form id="editDreamForm" class="space-y-4">
+        <input type="hidden" id="editDreamId" />
+        <input type="hidden" id="editDreamIcon" />
+        <input type="hidden" id="editDreamImage" />
+
+        <!-- 夢想照片上傳區 -->
+        <div>
+          <label class="block text-xs font-semibold text-purple-200 mb-1.5">夢想願景照片 (選填，自動壓縮保存)</label>
+          <div class="flex items-center gap-4">
+            <div id="editDreamPhotoPreview" class="w-24 h-24 rounded-2xl bg-[#120b33] border border-dashed border-purple-300/45 flex items-center justify-center overflow-hidden flex-shrink-0 text-3xl">
+              🚗
+            </div>
+            <div class="flex-1 space-y-2">
+              <label class="btn-cosmic inline-flex items-center gap-2 px-4 py-2 text-xs cursor-pointer">
+                <span>📷</span> 上傳 / 更換夢想照片
+                <input type="file" id="editDreamPhotoInput" accept="image/*" class="hidden" onchange="handleEditDreamPhotoUpload(event)" />
+              </label>
+              <button type="button" id="removeEditDreamPhotoBtn" onclick="clearEditDreamPhoto()" class="hidden text-xs text-rose-300 hover:underline block cursor-pointer">
+                移除目前照片
+              </button>
+              <p class="text-[11px] text-purple-300/70">放上理想車款、夢想新家或旅遊風景照，存錢更有動力！</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 選擇標誌 -->
+        <div>
+          <label class="block text-xs font-semibold text-purple-200 mb-1.5">選擇專屬標誌</label>
+          <div id="editIconPicker" class="flex flex-wrap gap-2">
+            <!-- JS 動態填入標誌選項 -->
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-purple-200 mb-1.5">夢想名稱 *</label>
+          <input type="text" id="editDreamName" maxlength="24" required class="cosmic-input" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-purple-200 mb-1.5">目標金額 (NT$) *</label>
+            <input type="number" id="editDreamTarget" min="1" step="any" required class="cosmic-input font-display" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-purple-200 mb-1.5">分類標籤</label>
+            <input type="text" id="editDreamCategory" list="categoryOptions" maxlength="12" required class="cosmic-input" />
+          </div>
+        </div>
+
+        <div class="flex gap-3 pt-2">
+          <button type="button" onclick="closeEditDreamModal()" class="btn-cosmic flex-1 py-2.5 text-sm">取消</button>
+          <button type="submit" class="btn-gold flex-1 py-2.5 text-sm">儲存修改 ✨</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. 編輯單筆存款紀錄彈窗 (可修改金額、日期、備註 + 上傳照片) -->
+  <div id="editRecordModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="glass-card max-w-md w-full p-6 sm:p-7 relative border border-purple-300/40 animate-pop-in my-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-bold text-white flex items-center gap-2">
+          <span>📝</span> 修改存款明細與照片
+        </h3>
+        <button onclick="closeEditRecordModal()" class="text-purple-200/70 hover:text-white text-lg px-2 cursor-pointer">✕</button>
+      </div>
+
+      <form id="editRecordForm" class="space-y-4">
+        <input type="hidden" id="editRecordId" />
+        <input type="hidden" id="editRecordImage" />
+
+        <div>
+          <label class="block text-xs font-semibold text-purple-200 mb-1.5">存款金額 (NT$) *</label>
+          <input type="number" id="editRecordAmount" min="1" step="any" required class="cosmic-input font-display text-lg" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-purple-200 mb-1.5">存款日期 *</label>
+          <input type="date" id="editRecordDate" required class="cosmic-input" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-purple-200 mb-1.5">存款備註</label>
+          <input type="text" id="editRecordNote" maxlength="30" placeholder="例如：今天少喝飲料省下的錢" class="cosmic-input" />
+        </div>
+
+        <!-- 紀錄照片上傳 -->
+        <div>
+          <label class="block text-xs font-semibold text-purple-200 mb-1.5">紀錄紀念照片 (選填)</label>
+          <div class="flex items-center gap-3">
+            <div id="editRecordPhotoPreview" class="w-16 h-16 rounded-xl bg-[#120b33] border border-dashed border-purple-300/40 flex items-center justify-center overflow-hidden flex-shrink-0 text-xl">
+              🖼️
+            </div>
+            <div class="space-y-1.5">
+              <label class="btn-cosmic inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs cursor-pointer">
+                <span>📷</span> 上傳 / 更換照片
+                <input type="file" id="editRecordPhotoInput" accept="image/*" class="hidden" onchange="handleEditRecordPhotoUpload(event)" />
+              </label>
+              <button type="button" id="removeEditRecordPhotoBtn" onclick="clearEditRecordPhoto()" class="hidden text-xs text-rose-300 hover:underline block cursor-pointer">
+                移除照片
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex gap-3 pt-2">
+          <button type="button" onclick="closeEditRecordModal()" class="btn-cosmic flex-1 py-2.5 text-sm">取消</button>
+          <button type="submit" class="btn-gold flex-1 py-2.5 text-sm">更新明細 ✨</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. 照片燈箱放大檢視彈窗 -->
+  <div id="photoLightbox" onclick="closePhotoLightbox()" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-md p-4 cursor-zoom-out">
+    <div class="max-w-2xl w-full text-center animate-pop-in" onclick="event.stopPropagation()">
+      <img id="lightboxImg" src="" alt="夢想照片" class="max-h-[78vh] mx-auto rounded-2xl border-2 border-yellow-300/60 shadow-2xl object-contain" />
+      <p id="lightboxCaption" class="text-sm text-purple-100 mt-3 font-medium"></p>
+      <button onclick="closePhotoLightbox()" class="btn-cosmic mt-3 px-6 py-2 text-xs">關閉預覽 ✕</button>
+    </div>
+  </div>
+
+  <!-- 6. 自訂品牌標題與歡迎語彈窗 -->
+  <div id="editHeaderModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass-card max-w-md w-full p-6 sm:p-7 relative border border-purple-300/40 animate-pop-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-bold text-white flex items-center gap-2">
+          <span>🎨</span> 自訂星球名稱與宣言
+        </h3>
+        <button onclick="closeEditHeaderModal()" class="text-purple-200/70 hover:text-white text-lg px-2 cursor-pointer">✕</button>
+      </div>
+
+      <form id="editHeaderForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-purple-200 mb-1.5">星球主標題</label>
+          <input type="text" id="customSiteTitle" maxlength="20" required class="cosmic-input" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-purple-200 mb-1.5">每日歡迎鼓勵語</label>
+          <input type="text" id="customSiteSubtitle" maxlength="40" required class="cosmic-input" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-purple-200 mb-1.5">自訂今日宇宙小語 (選填)</label>
+          <input type="text" id="customSiteQuote" maxlength="60" placeholder="寫一句給自己的打氣話..." class="cosmic-input" />
+        </div>
+        <div class="flex gap-3 pt-2">
+          <button type="button" onclick="closeEditHeaderModal()" class="btn-cosmic flex-1 py-2.5 text-sm">取消</button>
+          <button type="submit" class="btn-gold flex-1 py-2.5 text-sm">套用設定 ✨</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 分類建議清單 -->
+  <datalist id="categoryOptions">
+    <option value="買汽車"></option>
+    <option value="買房基金"></option>
+    <option value="旅遊"></option>
+    <option value="買手機"></option>
+    <option value="購物"></option>
+    <option value="進修"></option>
+    <option value="結婚基金"></option>
+    <option value="緊急預備金"></option>
+  </datalist>
+
+  <!-- 主內容容器 -->
+  <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+
+    <!-- 頂部品牌標題區 -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-5 mb-7">
+      <div class="flex items-center gap-4">
+        <!-- SVG 可愛宇宙星球 Logo -->
+        <div class="floating-planet relative w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 flex items-center justify-center">
+          <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-[0_0_16px_rgba(184,146,255,0.75)]">
+            <defs>
+              <radialGradient id="planetGrad" cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#ffe6fa" />
+                <stop offset="45%" stop-color="#b892ff" />
+                <stop offset="100%" stop-color="#4c2a9e" />
+              </radialGradient>
+              <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#5ce1e6" />
+                <stop offset="50%" stop-color="#ffd66b" />
+                <stop offset="100%" stop-color="#ff9ecd" />
+              </linearGradient>
+            </defs>
+            <circle cx="60" cy="60" r="34" fill="url(#planetGrad)" />
+            <circle cx="48" cy="48" r="6" fill="rgba(255,255,255,0.28)" />
+            <circle cx="71" cy="67" r="4.5" fill="rgba(46,29,107,0.35)" />
+            <circle cx="53" cy="73" r="3" fill="rgba(46,29,107,0.28)" />
+            <ellipse cx="60" cy="60" rx="52" ry="15" fill="none" stroke="url(#ringGrad)" stroke-width="5.5" stroke-linecap="round" class="planet-ring" style="transform-origin: 60px 60px;" />
+            <path d="M98 24 L100 30 L106 32 L100 34 L98 40 L96 34 L90 32 L96 30 Z" fill="#ffd66b" />
+            <circle cx="22" cy="86" r="2.5" fill="#5ce1e6" />
+          </svg>
+        </div>
+
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-400/20 text-purple-200 border border-purple-300/30">
+              存錢小星球 ✨ Save My Dream
+            </span>
+            <button onclick="openEditHeaderModal()" class="text-xs text-purple-200/75 hover:text-yellow-200 underline decoration-dotted cursor-pointer transition">
+              ✏️ 自訂標題與宣言
+            </button>
+          </div>
+          <h1 id="siteTitleDisplay" class="text-3xl sm:text-4xl font-black tracking-tight mt-1 bg-gradient-to-r from-white via-purple-200 to-pink-200 bg-clip-text text-transparent">
+            存錢星球
+          </h1>
+          <p id="siteSubtitleDisplay" class="text-pink-200/95 text-sm sm:text-base font-medium mt-0.5">
+            今天也要為自己的夢想存一點錢！
+          </p>
+        </div>
+      </div>
+
+      <!-- 存錢小語卡片 -->
+      <div class="glass-card px-5 py-3.5 md:max-w-md flex items-start gap-3 border-pink-300/30">
+        <span class="text-2xl mt-0.5 select-none">💫</span>
+        <div class="flex-1">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-yellow-300">今日宇宙存錢小語</span>
+            <button onclick="rotateQuote()" title="換一句鼓勵小語" class="text-xs text-purple-200/80 hover:text-yellow-200 transition cursor-pointer">
+              換一句 ↻
+            </button>
+          </div>
+          <p id="dailyQuote" class="text-sm text-purple-100 leading-relaxed font-medium">
+            每一筆小小的存款，都是靠近夢想的一大步。
+          </p>
+        </div>
+      </div>
+    </header>
+
+    <!-- 頂部「所有夢想星系總覽列」(點任何一張卡片立即切換看明細 + 支援一次建立多個目標) -->
+    <section class="glass-card p-5 sm:p-6 mb-7">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-white flex items-center gap-2">
+            <span>🌌</span> 我的夢想星系（點擊任一目標查看明細）
+          </h2>
+          <p class="text-xs text-purple-200/75 mt-0.5">
+            目前共有 <strong id="totalDreamsCount" class="text-yellow-300">0</strong> 個夢想目標，星系總累積存款 <strong id="allDreamsTotalSaved" class="text-pink-300 font-display">NT$ 0</strong>
+          </p>
+        </div>
+
+        <button onclick="openBatchDreamModal()" class="btn-gold px-5 py-2.5 text-xs sm:text-sm flex items-center justify-center gap-2 self-start sm:self-auto">
+          <span>🚀</span> 一次設定多個目標
+        </button>
+      </div>
+
+      <!-- 橫向/網格夢想星球卡片清單 -->
+      <div id="dreamsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <!-- 由 JS 動態渲染 -->
+      </div>
+    </section>
+
+    <!-- 目前選中夢想的「詳細儀表板 & 存錢明細」 -->
+    <section class="glass-card p-6 sm:p-8 mb-7 relative overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span id="activeCategoryBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-pink-400/20 text-pink-200 border border-pink-300/35">
+            🚗 買汽車
+          </span>
+          <span class="text-xs text-purple-300">目前檢視目標明細</span>
+          <button
+            onclick="openEditDreamModal(getActiveDream().id)"
+            class="px-3 py-1 rounded-full text-xs font-medium bg-white/10 hover:bg-yellow-300/20 text-purple-100 hover:text-yellow-200 border border-white/15 transition cursor-pointer"
+          >
+            ✏️ 修改目標 / 上傳夢想照
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs text-purple-200/85 bg-white/5 px-3.5 py-1.5 rounded-full border border-white/10">
+          <span>🌌 狀態：</span>
+          <span id="statusBadge" class="font-bold text-yellow-300">能量蓄集中</span>
+        </div>
+      </div>
+
+      <!-- 夢想標題 + 夢想願景照片展示 -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-5 mb-6">
+        <div class="flex items-center gap-4">
+          <!-- 夢想標誌或上傳的照片縮圖 -->
+          <div id="activeDreamVisualBox" class="relative group flex-shrink-0">
+            <!-- 由 JS 渲染標誌或照片 -->
+          </div>
+
+          <div>
+            <h2 id="activeDreamTitle" class="text-2xl sm:text-3xl font-extrabold text-white tracking-wide">
+              夢想電動休旅車
+            </h2>
+            <p class="text-xs text-purple-200/75 mt-1">
+              點擊左側圖示或「修改目標」可隨時上傳你的專屬夢想照片 📷
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-baseline gap-2 self-end md:self-center">
+          <span class="text-sm text-purple-200">完成進度</span>
+          <span id="progressPercentText" class="font-display text-4xl sm:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-pink-300 to-yellow-300">
+            0%
+          </span>
+        </div>
+      </div>
+
+      <!-- 星球能量進度條 -->
+      <div class="mb-7">
+        <div class="progress-track">
+          <div id="progressBarFill" class="progress-fill" style="width: 0%;">
+            <div id="progressKnobIcon" class="progress-planet-knob" title="夢想能量球">🚗</div>
+          </div>
+        </div>
+        <div class="flex justify-between text-xs text-purple-300/80 mt-2.5 px-1">
+          <span>起點 0%</span>
+          <span>軌道半程 50%</span>
+          <span>抵達星球 100% 🌟</span>
+        </div>
+      </div>
+
+      <!-- 達標後專屬「情緒價值祝賀橫幅 + 立即建立新目標按鈕」 -->
+      <div id="completedBanner" class="hidden mb-6 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-yellow-400/20 via-pink-500/20 to-purple-500/25 border border-yellow-300/60 flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5 text-center sm:text-left">
+          <span class="text-3xl sm:text-4xl">🏆✨</span>
+          <div>
+            <h4 class="font-extrabold text-yellow-200 text-base sm:text-lg">
+              恭喜！這顆夢想星球已經 100% 閃耀點亮囉！
+            </h4>
+            <p class="text-xs sm:text-sm text-purple-100/90 mt-0.5">
+              你真的太棒了！準備好開啟下一段宇宙存錢冒險了嗎？
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2.5 flex-shrink-0">
+          <button onclick="replayCelebration()" class="btn-cosmic px-4 py-2 text-xs">
+            🎉 再慶祝一次
+          </button>
+          <button onclick="openBatchDreamModal()" class="btn-gold px-5 py-2.5 text-xs sm:text-sm">
+            ➕ 設定新的夢想項目
+          </button>
+        </div>
+      </div>
+
+      <!-- 四大核心數據卡片 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="glass-subcard p-4 sm:p-5 border-cyan-300/30">
+          <div class="flex items-center justify-between text-xs text-cyan-200 mb-1.5">
+            <span>今日已存入金額</span>
+            <span class="text-base">📅</span>
+          </div>
+          <div id="todaySavedDisplay" class="font-display text-2xl font-bold text-cyan-300">
+            NT$ 0
+          </div>
+          <p id="todaySavedHint" class="text-xs text-purple-300/75 mt-1">今天也要為夢想加油 ✨</p>
+        </div>
+
+        <div class="glass-subcard p-4 sm:p-5">
+          <div class="flex items-center justify-between text-xs text-purple-200/80 mb-1.5">
+            <span>目前累積總存款</span>
+            <span class="text-base">💰</span>
+          </div>
+          <div id="currentSavedDisplay" class="font-display text-2xl font-bold text-yellow-300">
+            NT$ 0
+          </div>
+          <p class="text-xs text-purple-300/75 mt-1">持續累積你的宇宙能量</p>
+        </div>
+
+        <div class="glass-subcard p-4 sm:p-5">
+          <div class="flex items-center justify-between text-xs text-purple-200/80 mb-1.5">
+            <span>存錢目標金額</span>
+            <span class="text-base">🎯</span>
+          </div>
+          <div id="targetAmountDisplay" class="font-display text-2xl font-bold text-pink-300">
+            NT$ 800,000
+          </div>
+          <p class="text-xs text-purple-300/75 mt-1">可隨時點擊編輯調整</p>
+        </div>
+
+        <div class="glass-subcard p-4 sm:p-5">
+          <div class="flex items-center justify-between text-xs text-purple-200/80 mb-1.5">
+            <span>距離目標還差</span>
+            <span class="text-base">🚀</span>
+          </div>
+          <div id="remainingAmountDisplay" class="font-display text-2xl font-bold text-purple-200">
+            NT$ 800,000
+          </div>
+          <p id="remainingHint" class="text-xs text-purple-300/75 mt-1">再存一點就更接近囉！</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 下方雙欄：左邊「今天存多少（含上傳照片）」+ 右邊「該目標的詳細存款明細」 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-7">
+
+      <!-- 左欄 (5/12)：今日存錢輸入 (支援上傳紀錄照片) -->
+      <div class="lg:col-span-5">
+        <section class="glass-card p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h3 class="text-lg sm:text-xl font-bold flex items-center gap-2 text-white">
+              <span>✨</span> 今天存了多少錢？
+            </h3>
+            <span class="text-xs text-purple-200/80 bg-white/5 px-3 py-1 rounded-full">
+              存入：<strong id="depositTargetName" class="text-yellow-300">夢想電動休旅車</strong>
+            </span>
+          </div>
+
+          <form id="depositForm" class="space-y-4">
+            <div>
+              <label for="depositAmount" class="block text-xs font-semibold text-purple-200 mb-1.5">
+                存入金額 (NT$) *
+              </label>
+              <input
+                type="number"
+                id="depositAmount"
+                min="1"
+                step="any"
+                placeholder="輸入今天存多少"
+                required
+                class="cosmic-input font-display text-lg"
+              />
+            </div>
+
+            <!-- 快捷金額按鈕 -->
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs text-purple-300 mr-1">快捷累加：</span>
+              <button type="button" onclick="quickFillAmount(100)" class="btn-cosmic px-3 py-1 text-xs">+100</button>
+              <button type="button" onclick="quickFillAmount(500)" class="btn-cosmic px-3 py-1 text-xs">+500</button>
+              <button type="button" onclick="quickFillAmount(1000)" class="btn-cosmic px-3 py-1 text-xs">+1,000</button>
+              <button type="button" onclick="quickFillAmount(5000)" class="btn-cosmic px-3 py-1 text-xs">+5,000</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="depositDate" class="block text-xs font-semibold text-purple-200 mb-1.5">
+                  存款日期
+                </label>
+                <input
+                  type="date"
+                  id="depositDate"
+                  required
+                  class="cosmic-input text-sm"
+                />
+              </div>
+
+              <div>
+                <label for="depositNote" class="block text-xs font-semibold text-purple-200 mb-1.5">
+                  備註說明 (選填)
+                </label>
+                <input
+                  type="text"
+                  id="depositNote"
+                  maxlength="30"
+                  placeholder="例如：本月獎金存入"
+                  class="cosmic-input text-sm"
+                />
+              </div>
+            </div>
+
+            <!-- 上傳今日存錢紀念照 / 收據照 -->
+            <div class="p-3.5 rounded-2xl bg-[#120b33]/70 border border-purple-300/25">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div id="depositPhotoPreview" class="w-12 h-12 rounded-xl bg-white/5 border border-dashed border-purple-300/40 flex items-center justify-center overflow-hidden flex-shrink-0 text-lg">
+                    📷
+                  </div>
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold text-purple-100">附上存錢照片 (選填)</p>
+                    <p class="text-[11px] text-purple-300/70 truncate">可拍存錢筒、轉帳截圖或心儀物品</p>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2 flex-shrink-0">
+                  <label class="btn-cosmic px-3.5 py-1.5 text-xs cursor-pointer">
+                    選擇照片
+                    <input type="file" id="depositPhotoInput" accept="image/*" class="hidden" onchange="handleNewDepositPhoto(event)" />
+                  </label>
+                  <button type="button" id="clearDepositPhotoBtn" onclick="clearNewDepositPhoto()" class="hidden text-xs text-rose-300 hover:text-rose-200 px-1.5 cursor-pointer">✕</button>
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-gold w-full py-3.5 text-base flex items-center justify-center gap-2">
+              <span>💫</span> 存入今日夢想能量
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <!-- 右欄 (7/12)：目前目標的詳細存款明細 (含照片縮圖預覽、編輯、刪除) -->
+      <div class="lg:col-span-7 flex flex-col">
+        <section class="glass-card p-6 flex-1 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h3 class="text-lg sm:text-xl font-bold flex items-center gap-2 text-white">
+              <span>📜</span> 「<span id="recordsHeaderDreamName" class="text-pink-200">夢想電動休旅車</span>」存款明細
+            </h3>
+            <span id="recordCountBadge" class="text-xs px-3 py-1 rounded-full bg-purple-400/20 text-purple-200 border border-purple-300/25">
+              共 0 筆明細
+            </span>
+          </div>
+
+          <div id="recordsList" class="space-y-3 max-h-[460px] overflow-y-auto pr-1">
+            <!-- 由 JS 動態渲染 -->
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- 頁尾 -->
+    <footer class="text-center text-xs text-purple-300/60 mt-10 pb-4">
+      存錢星球 Save My Dream ✨ 支援多目標管理、專屬標誌與照片上傳，資料安全儲存於瀏覽器本地端
+    </footer>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 標誌庫、鼓勵小語與情緒價值慶祝詞庫
+    // ==========================================
+    const DREAM_ICON_PRESETS = [
+      { icon: "🚗", label: "買汽車" },
+      { icon: "🏠", label: "買房" },
+      { icon: "✈️", label: "旅遊" },
+      { icon: "📱", label: "買手機" },
+      { icon: "💻", label: "買電腦" },
+      { icon: "🏍️", label: "買機車" },
+      { icon: "💍", label: "結婚基金" },
+      { icon: "🛍️", label: "購物" },
+      { icon: "📚", label: "進修" },
+      { icon: "💰", label: "存款目標" },
+      { icon: "👶", label: "育兒基金" },
+      { icon: "🌟", label: "其他夢想" }
+    ];
+
+    const MOTIVATIONAL_QUOTES = [
+      "每一筆小小的存款，都是靠近夢想的一大步。",
+      "不要小看每天存下來的錢，時間會讓努力看得見。",
+      "無論是夢想中的新車還是溫暖的家，每存一筆都在向你靠近！",
+      "今天的克制與累積，都是未來送給自己的浪漫禮物。",
+      "存錢不是限制生活，而是為了讓未來的自己擁有更多選擇權。",
+      "即使今天只存了 100 元，你依然比昨天的自己更靠近夢想！",
+      "每一顆閃耀的夢想星球，都是由無數個微小的堅持匯聚而成。"
+    ];
+
+    const EMOTIONAL_CELEBRATION_LETTERS = [
+      "這一路上的每一次克制、每一筆小小的累積，都沒有白費！你親手把心裡的「想要」變成了實實在在的「擁有」。請一定要好好擁抱並肯定這麼自律、有毅力又閃閃發光的自己！💛",
+      "看著進度條一點一點被你填滿，真的太令人感動了！你用行動證明了，只要願意為自己堅持，沒有到不了的星球。現在，盡情享受這份屬於你的甜美果實吧！✨",
+      "你知道嗎？能夠抵擋誘惑、一步步存到目標金額的人真的超級酷！你不僅存到了錢，更存下了對自己人生的掌控感與底氣。未來的你一定會非常感謝現在這麼努力的你！🌟"
+    ];
+
+    const STORAGE_KEY = "save_my_dream_planet_v3";
+
+    // ==========================================
+    // 2. 日期與圖片壓縮工具
+    // ==========================================
+    function getTodayDateString() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    // 自動壓縮上傳的照片為輕量 JPEG DataURL，確保 localStorage 順暢不爆容量
+    function compressImageFile(file, maxDimension = 720, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        if (!file || !file.type.startsWith("image/")) {
+          reject(new Error("請選擇有效的圖片檔案"));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = function (event) {
+          const img = new Image();
+          img.onload = function () {
+            let width = img.width;
+            let height = img.height;
+
+            if (width > maxDimension || height > maxDimension) {
+              if (width > height) {
+                height = Math.round((height * maxDimension) / width);
+                width = maxDimension;
+              } else {
+                width = Math.round((width * maxDimension) / height);
+                height = maxDimension;
+              }
+            }
+
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = () => reject(new Error("圖片載入失敗"));
+          img.src = event.target.result;
+        };
+        reader.onerror = () => reject(new Error("讀取檔案失敗"));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // ==========================================
+    // 3. 應用程式狀態與預設示範目標（含買汽車、買房、旅遊）
+    // ==========================================
+    let pendingNewDepositImage = "";
+    let batchDreamDrafts = [];
+
+    let appState = {
+      siteTitle: "存錢MINI星球",
+      siteSubtitle: "今天也要為自己的夢想存一點錢！",
+      customQuote: "",
+      activeDreamId: "dream-car-1",
+      dreams: [
+        {
+          id: "dream-car-1",
+          name: "夢想質感休旅車",
+          targetAmount: 850000,
+          category: "買汽車",
+          icon: "🚗",
+          image: "",
+          createdAt: getTodayDateString(),
+          records: [
+            {
+              id: "rec-car-1",
+              amount: 120000,
+              note: "購車頭期款啟動基金 🚗",
+              date: getTodayDateString(),
+              image: ""
+            }
+          ]
+        },
+        {
+          id: "dream-house-1",
+          name: "溫暖陽光小宅頭期款",
+          targetAmount: 2000000,
+          category: "買房",
+          icon: "🏠",
+          image: "",
+          createdAt: getTodayDateString(),
+          records: [
+            {
+              id: "rec-house-1",
+              amount: 350000,
+              note: "第一桶買房圓夢金 🏠",
+              date: getTodayDateString(),
+              image: ""
+            }
+          ]
+        },
+        {
+          id: "dream-travel-1",
+          name: "東京夢幻星空之旅",
+          targetAmount: 35000,
+          category: "旅遊",
+          icon: "✈️",
+          image: "",
+          createdAt: getTodayDateString(),
+          records: [
+            {
+              id: "rec-travel-1",
+              amount: 8500,
+              note: "機票與住宿存錢計畫 ✨",
+              date: getTodayDateString(),
+              image: ""
+            }
+          ]
+        }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.dreams) && parsed.dreams.length > 0) {
+            appState = {
+              ...appState,
+              ...parsed
+            };
+            const exists = appState.dreams.some(d => d.id === appState.activeDreamId);
+            if (!exists) {
+              appState.activeDreamId = appState.dreams[0].id;
+            }
+          }
+        }
+      } catch (err) {
+        console.error("讀取 localStorage 失敗:", err);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.error("儲存 localStorage 失敗:", err);
+        showToast("瀏覽器儲存空間已滿，建議刪除部分較大的照片", "error");
+      }
+    }
+
+    // ==========================================
+    // 4. 計算與格式工具
+    // ==========================================
+    function formatCurrency(num) {
+      const safeNum = Number(num) || 0;
+      return "NT$ " + safeNum.toLocaleString("zh-TW", { maximumFractionDigits: 0 });
+    }
+
+    function escapeHTML(str) {
+      const div = document.createElement("div");
+      div.textContent = String(str ?? "");
+      return div.innerHTML;
+    }
+
+    function getDreamSavedAmount(dream) {
+      if (!dream || !Array.isArray(dream.records)) return 0;
+      return dream.records.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+    }
+
+    function getDreamTodaySavedAmount(dream) {
+      if (!dream || !Array.isArray(dream.records)) return 0;
+      const today = getTodayDateString();
+      return dream.records
+        .filter(item => item.date === today)
+        .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+    }
+
+    function getActiveDream() {
+      return appState.dreams.find(d => d.id === appState.activeDreamId) || appState.dreams[0];
+    }
+
+    // ==========================================
+    // 5. 星空背景 & 情緒價值慶祝特效
+    // ==========================================
+    function initStarfield() {
+      const container = document.getElementById("starfield");
+      container.innerHTML = "";
+      const starCount = window.innerWidth < 640 ? 55 : 95;
+
+      for (let i = 0; i < starCount; i++) {
+        const star = document.createElement("div");
+        star.className = "star";
+        const size = Math.random() * 2.8 + 1;
+        star.style.width = `${size}px`;
+        star.style.height = `${size}px`;
+        star.style.left = `${Math.random() * 100}%`;
+        star.style.top = `${Math.random() * 100}%`;
+        star.style.setProperty("--duration", `${(Math.random() * 3 + 2).toFixed(2)}s`);
+        star.style.setProperty("--delay", `${(Math.random() * 4).toFixed(2)}s`);
+        container.appendChild(star);
+      }
+    }
+
+    function triggerStarCelebration() {
+      const canvas = document.getElementById("celebrationCanvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ["#ffd66b", "#ff9ecd", "#b892ff", "#5ce1e6", "#ffffff", "#ff7eb3"];
+      const particles = [];
+
+      function spawnBurst(cx, cy, count) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = Math.random() * 11 + 3;
+          particles.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 3,
+            size: Math.random() * 6 + 3.5,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            alpha: 1,
+            rotation: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.22,
+            isHeart: Math.random() > 0.72
+          });
+        }
+      }
+
+      spawnBurst(canvas.width * 0.5, canvas.height * 0.45, 95);
+      setTimeout(() => spawnBurst(canvas.width * 0.28, canvas.height * 0.35, 55), 260);
+      setTimeout(() => spawnBurst(canvas.width * 0.72, canvas.height * 0.35, 55), 480);
+
+      let frame = 0;
+      function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = false;
+
+        particles.forEach(p => {
+          if (p.alpha <= 0) return;
+          alive = true;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.22;
+          p.vx *= 0.985;
+          p.alpha -= 0.011;
+          p.rotation += p.vRot;
+
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotation);
+          ctx.fillStyle = p.color;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 12;
+
+          if (p.isHeart) {
+            const s = p.size * 0.7;
+            ctx.beginPath();
+            ctx.moveTo(0, s);
+            ctx.bezierCurveTo(-s * 2, -s * 0.5, -s, -s * 2, 0, -s * 0.7);
+            ctx.bezierCurveTo(s, -s * 2, s * 2, -s * 0.5, 0, s);
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            for (let i = 0; i < 4; i++) {
+              const a = (i * Math.PI) / 2;
+              ctx.lineTo(Math.cos(a) * p.size * 1.9, Math.sin(a) * p.size * 1.9);
+              ctx.lineTo(
+                Math.cos(a + Math.PI / 4) * (p.size * 0.6),
+                Math.sin(a + Math.PI / 4) * (p.size * 0.6)
+              );
+            }
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        });
+
+        frame++;
+        if (alive && frame < 180) {
+          requestAnimationFrame(animate);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    function openGoalModal(dream) {
+      const modal = document.getElementById("goalModal");
+      const heroMedia = document.getElementById("goalModalHeroMedia");
+      const mainText = document.getElementById("goalModalMainText");
+      const letterEl = document.getElementById("goalModalEmotionalLetter");
+      const statsEl = document.getElementById("goalModalStats");
+
+      const saved = getDreamSavedAmount(dream);
+      const randomLetter =
+        EMOTIONAL_CELEBRATION_LETTERS[Math.floor(Math.random() * EMOTIONAL_CELEBRATION_LETTERS.length)];
+
+      if (dream.image) {
+        heroMedia.innerHTML = `
+          <div class="relative">
+            <img src="${dream.image}" alt="${escapeHTML(dream.name)}" class="w-32 h-32 sm:w-36 sm:h-36 object-cover rounded-3xl border-2 border-yellow-300 shadow-[0_0_30px_rgba(255,214,107,0.65)]" />
+            <span class="absolute -top-3 -right-3 text-3xl">👑</span>
+          </div>
+        `;
+      } else {
+        heroMedia.innerHTML = `
+          <div class="text-6xl sm:text-7xl animate-[planetBob_2.5s_ease-in-out_infinite]">${dream.icon || "🪐"}👑✨</div>
+        `;
+      }
+
+      mainText.innerHTML = `你成功為「<span class="text-yellow-300">${escapeHTML(dream.name)}</span>」累積了 <span class="text-pink-300 font-display">${formatCurrency(saved)}</span>！`;
+      letterEl.textContent = randomLetter;
+      statsEl.textContent = `🌟 達成日期：${getTodayDateString()}（共 ${dream.records.length} 筆努力足跡）`;
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      triggerStarCelebration();
+    }
+
+    function closeGoalModal() {
+      const modal = document.getElementById("goalModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function replayCelebration() {
+      const dream = getActiveDream();
+      if (dream) openGoalModal(dream);
+    }
+
+    function openBatchCreateFromGoal() {
+      closeGoalModal();
+      openBatchDreamModal();
+    }
+
+    // 燈箱檢視大圖
+    function openPhotoLightbox(imgSrc, caption = "") {
+      if (!imgSrc) return;
+      document.getElementById("lightboxImg").src = imgSrc;
+      document.getElementById("lightboxCaption").textContent = caption;
+      const box = document.getElementById("photoLightbox");
+      box.classList.remove("hidden");
+      box.classList.add("flex");
+    }
+
+    function closePhotoLightbox() {
+      const box = document.getElementById("photoLightbox");
+      box.classList.add("hidden");
+      box.classList.remove("flex");
+    }
+
+    // Toast 提示
+    function showToast(message, type = "success") {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+
+      const borderClass =
+        type === "error"
+          ? "border-rose-400/70 bg-rose-950/85 text-rose-100"
+          : "border-yellow-300/60 bg-[#231754]/90 text-white";
+
+      const icon = type === "error" ? "⚠️" : "✨";
+
+      toast.className = `pointer-events-auto backdrop-blur-md border ${borderClass} px-4 py-3 rounded-2xl shadow-xl text-sm font-medium flex items-center gap-2.5 transform transition-all duration-300 translate-x-6 opacity-0`;
+      toast.innerHTML = `<span class="text-base">${icon}</span><span>${escapeHTML(message)}</span>`;
+
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove("translate-x-6", "opacity-0");
+      });
+
+      setTimeout(() => {
+        toast.classList.add("translate-x-6", "opacity-0");
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    // ==========================================
+    // 6. 畫面渲染邏輯
+    // ==========================================
+    function rotateQuote() {
+      appState.customQuote = "";
+      saveState();
+      const quoteEl = document.getElementById("dailyQuote");
+      const current = quoteEl.textContent.trim();
+      const candidates = MOTIVATIONAL_QUOTES.filter(q => q !== current);
+      const next = candidates[Math.floor(Math.random() * candidates.length)];
+      quoteEl.textContent = next;
+    }
+
+    function renderHeaderCustomization() {
+      document.getElementById("siteTitleDisplay").textContent = appState.siteTitle || "存錢星球";
+      document.getElementById("siteSubtitleDisplay").textContent =
+        appState.siteSubtitle || "今天也要為自己的夢想存一點錢！";
+      if (appState.customQuote) {
+        document.getElementById("dailyQuote").textContent = appState.customQuote;
+      }
+    }
+
+    // 渲染頂部「所有夢想星系總覽卡片」
+    function renderDreamsGrid() {
+      const gridEl = document.getElementById("dreamsGrid");
+      const totalCountEl = document.getElementById("totalDreamsCount");
+      const allSavedEl = document.getElementById("allDreamsTotalSaved");
+
+      totalCountEl.textContent = appState.dreams.length;
+      const grandTotal = appState.dreams.reduce((sum, d) => sum + getDreamSavedAmount(d), 0);
+      allSavedEl.textContent = formatCurrency(grandTotal);
+
+      gridEl.innerHTML = appState.dreams
+        .map(dream => {
+          const isActive = dream.id === appState.activeDreamId;
+          const saved = getDreamSavedAmount(dream);
+          const target = Number(dream.targetAmount) || 1;
+          const pct = Math.min(100, Math.round((saved / target) * 100));
+          const isDone = saved >= target;
+          const icon = dream.icon || "🪐";
+
+          const mediaHTML = dream.image
+            ? `<img src="${dream.image}" alt="${escapeHTML(dream.name)}" class="w-12 h-12 rounded-2xl object-cover border border-yellow-300/60 flex-shrink-0" />`
+            : `<div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-500/35 to-pink-500/30 border border-purple-300/35 flex items-center justify-center text-2xl flex-shrink-0">${icon}</div>`;
+
+          return `
+            <div
+              onclick="switchDream('${dream.id}')"
+              class="p-4 rounded-2xl border transition-all cursor-pointer relative group ${
+                isActive
+                  ? "bg-gradient-to-br from-purple-500/35 via-pink-500/20 to-indigo-500/30 border-yellow-300 shadow-[0_0_24px_rgba(255,214,107,0.3)]"
+                  : "bg-[#120c33]/70 border-purple-300/20 hover:border-purple-300/55 hover:-translate-y-0.5"
+              }"
+            >
+              <div class="flex items-start justify-between gap-2.5 mb-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  ${mediaHTML}
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-[11px] font-bold text-pink-200/90">${icon} ${escapeHTML(dream.category)}</span>
+                      ${
+                        isActive
+                          ? '<span class="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-yellow-300 text-indigo-950">檢視中</span>'
+                          : ""
+                      }
+                      ${
+                        isDone
+                          ? '<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-400/25 text-yellow-200 border border-yellow-300/40">👑 達標</span>'
+                          : ""
+                      }
+                    </div>
+                    <h4 class="font-bold text-white text-base truncate mt-0.5">
+                      ${escapeHTML(dream.name)}
+                    </h4>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-1 flex-shrink-0">
+                  <button
+                    type="button"
+                    onclick="event.stopPropagation(); openEditDreamModal('${dream.id}')"
+                    title="編輯目標與照片"
+                    class="text-xs text-purple-200/75 hover:text-yellow-200 p-1.5 rounded-lg hover:bg-white/10 transition cursor-pointer"
+                  >✏️</button>
+                  ${
+                    appState.dreams.length > 1
+                      ? `<button
+                          type="button"
+                          onclick="event.stopPropagation(); deleteDream('${dream.id}')"
+                          title="刪除此目標"
+                          class="text-xs text-purple-300/50 hover:text-rose-300 p-1.5 rounded-lg hover:bg-rose-500/20 transition cursor-pointer"
+                        >✕</button>`
+                      : ""
+                  }
+                </div>
+              </div>
+
+              <!-- 迷你進度條 -->
+              <div class="w-full h-2 rounded-full bg-black/55 overflow-hidden mb-2">
+                <div
+                  class="h-full rounded-full transition-all duration-500 ${
+                    isDone
+                      ? "bg-gradient-to-r from-yellow-300 to-amber-400"
+                      : "bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-400"
+                  }"
+                  style="width: ${pct}%"
+                ></div>
+              </div>
+
+              <div class="flex items-center justify-between text-xs font-display">
+                <span class="text-yellow-200 font-semibold">${formatCurrency(saved)} <span class="text-purple-300/70 font-sans">/ ${formatCurrency(target)}</span></span>
+                <span class="font-bold ${isDone ? "text-yellow-300" : "text-cyan-300"}">${pct}%</span>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function renderAll() {
+      renderHeaderCustomization();
+      renderDreamsGrid();
+
+      const activeDream = getActiveDream();
+      if (!activeDream) return;
+
+      const saved = getDreamSavedAmount(activeDream);
+      const todaySaved = getDreamTodaySavedAmount(activeDream);
+      const target = Number(activeDream.targetAmount) || 1;
+      const remaining = Math.max(0, target - saved);
+      const rawPercent = (saved / target) * 100;
+      const displayPercent = Math.min(100, Math.round(rawPercent * 10) / 10);
+      const icon = activeDream.icon || "🪐";
+
+      // 更新儀表板標題、標誌與照片
+      document.getElementById("activeCategoryBadge").textContent = `${icon} ${activeDream.category}`;
+      document.getElementById("activeDreamTitle").textContent = activeDream.name;
+      document.getElementById("depositTargetName").textContent = activeDream.name;
+      document.getElementById("recordsHeaderDreamName").textContent = activeDream.name;
+      document.getElementById("progressKnobIcon").textContent = icon;
+
+      // 渲染夢想主視覺（照片優先，否則顯示大標誌）
+      const visualBox = document.getElementById("activeDreamVisualBox");
+      if (activeDream.image) {
+        visualBox.innerHTML = `
+          <div class="relative cursor-pointer" onclick="openPhotoLightbox('${activeDream.image}', '${escapeHTML(activeDream.name)}')">
+            <img src="${activeDream.image}" alt="${escapeHTML(activeDream.name)}" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-yellow-300/80 shadow-[0_0_20px_rgba(255,214,107,0.4)]" />
+            <span class="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-[#1c1245] border border-yellow-300/70 flex items-center justify-center text-sm shadow">${icon}</span>
+          </div>
+        `;
+      } else {
+        visualBox.innerHTML = `
+          <div onclick="openEditDreamModal('${activeDream.id}')" title="點擊上傳夢想照片" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-br from-purple-500/35 to-pink-500/30 border border-purple-300/40 flex flex-col items-center justify-center cursor-pointer hover:border-yellow-300 transition">
+            <span class="text-4xl sm:text-5xl">${icon}</span>
+            <span class="text-[10px] text-purple-200/80 mt-0.5">+ 傳照片</span>
+          </div>
+        `;
+      }
+
+      // 更新四大指標
+      document.getElementById("todaySavedDisplay").textContent = formatCurrency(todaySaved);
+      document.getElementById("todaySavedHint").textContent =
+        todaySaved > 0 ? `太棒了！今天已為夢想存下能量 ✨` : `今天還沒存錢，快來存一筆吧！`;
+
+      document.getElementById("currentSavedDisplay").textContent = formatCurrency(saved);
+      document.getElementById("targetAmountDisplay").textContent = formatCurrency(target);
+      document.getElementById("remainingAmountDisplay").textContent = formatCurrency(remaining);
+      document.getElementById("progressPercentText").textContent = `${displayPercent}%`;
+
+      // 更新進度條
+      const fill = document.getElementById("progressBarFill");
+      fill.style.width = `${Math.min(100, rawPercent)}%`;
+
+      // 狀態與達標橫幅控制
+      const statusBadge = document.getElementById("statusBadge");
+      const remainingHint = document.getElementById("remainingHint");
+      const completedBanner = document.getElementById("completedBanner");
+
+      if (saved >= target) {
+        statusBadge.textContent = "👑 100% 夢想達成！";
+        remainingHint.textContent = "太厲害了！夢想星球已完美點亮 ✨";
+        completedBanner.classList.remove("hidden");
+        completedBanner.classList.add("flex");
+      } else {
+        completedBanner.classList.add("hidden");
+        completedBanner.classList.remove("flex");
+        if (rawPercent >= 50) {
+          statusBadge.textContent = "🔥 已突破半程軌道";
+          remainingHint.textContent = "已經完成一半以上，勝利就在前方！";
+        } else {
+          statusBadge.textContent = "🚀 能量蓄集中";
+          remainingHint.textContent = "再存一點就更接近囉！";
+        }
+      }
+
+      renderRecords(activeDream);
+    }
+
+    // 渲染目前選中目標的存款明細列表（支援照片縮圖點擊放大）
+    function renderRecords(dream) {
+      const listEl = document.getElementById("recordsList");
+      const countBadge = document.getElementById("recordCountBadge");
+      const records = dream.records || [];
+      const today = getTodayDateString();
+
+      countBadge.textContent = `共 ${records.length} 筆明細`;
+
+      if (records.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-12 px-4 rounded-2xl border border-dashed border-purple-300/25 bg-white/[0.02]">
+            <div class="text-4xl mb-2">${dream.icon || "🌠"}</div>
+            <p class="text-sm text-purple-200/85 font-medium">「${escapeHTML(dream.name)}」目前還沒有存款明細</p>
+            <p class="text-xs text-purple-300/60 mt-1">在左側輸入今天存多少錢，還能附上紀念照片喔！</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = records
+        .map(rec => {
+          const isToday = rec.date === today;
+          const thumbHTML = rec.image
+            ? `<img src="${rec.image}" alt="存款照片" onclick="openPhotoLightbox('${rec.image}', '${escapeHTML(rec.date)} 存入 ${formatCurrency(rec.amount)} ${rec.note ? "- " + escapeHTML(rec.note) : ""}')" class="w-12 h-12 rounded-xl object-cover border border-yellow-300/60 cursor-zoom-in flex-shrink-0 hover:scale-105 transition" title="點擊放大檢視照片" />`
+            : `<div class="w-11 h-11 rounded-full bg-gradient-to-br from-yellow-300/25 to-pink-400/25 border border-yellow-300/40 flex items-center justify-center flex-shrink-0 text-base">💰</div>`;
+
+          return `
+            <div class="glass-subcard px-4 py-3.5 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                ${thumbHTML}
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-display font-bold text-yellow-300 text-base">
+                      +${formatCurrency(rec.amount)}
+                    </span>
+                    ${
+                      isToday
+                        ? '<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-cyan-400/20 text-cyan-200 border border-cyan-300/40">今日存款</span>'
+                        : ""
+                    }
+                    <span class="text-xs text-purple-200/90 truncate">
+                      ${rec.note ? escapeHTML(rec.note) : "夢想能量累積"}
+                    </span>
+                  </div>
+                  <div class="text-[11px] text-purple-300/65 mt-0.5 flex items-center gap-2">
+                    <span>📅 ${escapeHTML(rec.date)}</span>
+                    ${rec.image ? '<span class="text-pink-300/90">📷 附有照片</span>' : ""}
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                <button
+                  type="button"
+                  onclick="openEditRecordModal('${rec.id}')"
+                  class="px-2.5 py-1.5 rounded-xl text-xs text-purple-200/85 hover:text-yellow-200 hover:bg-white/10 border border-transparent hover:border-purple-300/30 transition cursor-pointer"
+                >
+                  編輯
+                </button>
+                <button
+                  type="button"
+                  onclick="deleteDepositRecord('${rec.id}')"
+                  class="px-2.5 py-1.5 rounded-xl text-xs text-rose-300/80 hover:text-white hover:bg-rose-500/30 border border-transparent hover:border-rose-400/40 transition cursor-pointer"
+                >
+                  刪除
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    // ==========================================
+    // 7. 一次建立多個目標 (Batch Creation) 功能
+    // ==========================================
+    function createEmptyBatchDraft(presetIndex = 0) {
+      const presets = [
+        { name: "", target: "", category: "買汽車", icon: "🚗", image: "" },
+        { name: "", target: "", category: "買房", icon: "🏠", image: "" },
+        { name: "", target: "", category: "旅遊", icon: "✈️", image: "" }
+      ];
+      const base = presets[presetIndex % presets.length];
+      return {
+        tempId: "draft-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        name: base.name,
+        targetAmount: base.target,
+        category: base.category,
+        icon: base.icon,
+        image: ""
+      };
+    }
+
+    function openBatchDreamModal() {
+      batchDreamDrafts = [createEmptyBatchDraft(0), createEmptyBatchDraft(1)];
+      renderBatchRows();
+      const modal = document.getElementById("batchDreamModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeBatchDreamModal() {
+      const modal = document.getElementById("batchDreamModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function addBatchDreamRow() {
+      batchDreamDrafts.push(createEmptyBatchDraft(batchDreamDrafts.length));
+      renderBatchRows();
+      const container = document.getElementById("batchRowsContainer");
+      setTimeout(() => {
+        container.scrollTop = container.scrollHeight;
+      }, 50);
+    }
+
+    function removeBatchDreamRow(tempId) {
+      if (batchDreamDrafts.length <= 1) {
+        showToast("至少需要保留一列目標喔！", "error");
+        return;
+      }
+      batchDreamDrafts = batchDreamDrafts.filter(item => item.tempId !== tempId);
+      renderBatchRows();
+    }
+
+    function updateBatchDraftField(tempId, field, value) {
+      const item = batchDreamDrafts.find(d => d.tempId === tempId);
+      if (item) {
+        item[field] = value;
+      }
+    }
+
+    function selectBatchDraftIcon(tempId, icon, label) {
+      const item = batchDreamDrafts.find(d => d.tempId === tempId);
+      if (!item) return;
+      item.icon = icon;
+      if (!item.category || DREAM_ICON_PRESETS.some(p => p.label === item.category)) {
+        item.category = label;
+      }
+      renderBatchRows();
+    }
+
+    async function handleBatchRowPhotoUpload(event, tempId) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        const compressed = await compressImageFile(file);
+        const item = batchDreamDrafts.find(d => d.tempId === tempId);
+        if (item) {
+          item.image = compressed;
+          renderBatchRows();
+          showToast("夢想照片已載入 ✨");
+        }
+      } catch (err) {
+        showToast(err.message || "照片處理失敗", "error");
+      }
+    }
+
+    function clearBatchRowPhoto(tempId) {
+      const item = batchDreamDrafts.find(d => d.tempId === tempId);
+      if (item) {
+        item.image = "";
+        renderBatchRows();
+      }
+    }
+
+    function renderBatchRows() {
+      const container = document.getElementById("batchRowsContainer");
+      container.innerHTML = batchDreamDrafts
+        .map((draft, idx) => {
+          const iconButtons = DREAM_ICON_PRESETS.map(
+            preset => `
+              <button
+                type="button"
+                onclick="selectBatchDraftIcon('${draft.tempId}', '${preset.icon}', '${preset.label}')"
+                title="${preset.label}"
+                class="icon-chip px-2 py-1 rounded-xl border text-sm flex items-center gap-1 ${
+                  draft.icon === preset.icon
+                    ? "active text-yellow-200 font-bold"
+                    : "bg-white/5 border-white/15 text-purple-100"
+                }"
+              >
+                <span>${preset.icon}</span>
+                <span class="text-[11px] hidden sm:inline">${preset.label}</span>
+              </button>
+            `
+          ).join("");
+
+          const photoPreview = draft.image
+            ? `<div class="relative w-16 h-16 rounded-xl overflow-hidden border border-yellow-300/70 flex-shrink-0">
+                 <img src="${draft.image}" class="w-full h-full object-cover" />
+                 <button type="button" onclick="clearBatchRowPhoto('${draft.tempId}')" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/75 text-white text-[10px] flex items-center justify-center cursor-pointer">✕</button>
+               </div>`
+            : `<label class="w-16 h-16 rounded-xl bg-white/5 border border-dashed border-purple-300/40 hover:border-yellow-300 flex flex-col items-center justify-center text-xs text-purple-200/80 cursor-pointer flex-shrink-0 transition">
+                 <span class="text-lg">📷</span>
+                 <span class="text-[10px]">傳照片</span>
+                 <input type="file" accept="image/*" class="hidden" onchange="handleBatchRowPhotoUpload(event, '${draft.tempId}')" />
+               </label>`;
+
+          return `
+            <div class="p-4 rounded-2xl bg-[#130c36]/80 border border-purple-300/25 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-yellow-300">✨ 夢想目標 #${idx + 1}</span>
+                ${
+                  batchDreamDrafts.length > 1
+                    ? `<button type="button" onclick="removeBatchDreamRow('${draft.tempId}')" class="text-xs text-rose-300/80 hover:text-rose-200 cursor-pointer">移除此列 ✕</button>`
+                    : ""
+                }
+              </div>
+
+              <!-- 選擇標誌 (汽車、買房、旅遊等) -->
+              <div>
+                <span class="block text-[11px] text-purple-200/80 mb-1.5">選擇代表標誌：</span>
+                <div class="flex flex-wrap gap-1.5">
+                  ${iconButtons}
+                </div>
+              </div>
+
+              <!-- 名稱、金額、分類、上傳照片 -->
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                ${photoPreview}
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 flex-1">
+                  <div>
+                    <label class="block text-[11px] text-purple-200 mb-1">目標名稱 *</label>
+                    <input
+                      type="text"
+                      value="${escapeHTML(draft.name)}"
+                      oninput="updateBatchDraftField('${draft.tempId}', 'name', this.value)"
+                      placeholder="例如：買特斯拉、買三房新家"
+                      maxlength="24"
+                      class="cosmic-input text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-purple-200 mb-1">目標金額 (NT$) *</label>
+                    <input
+                      type="number"
+                      min="1"
+                      value="${escapeHTML(draft.targetAmount)}"
+                      oninput="updateBatchDraftField('${draft.tempId}', 'targetAmount', this.value)"
+                      placeholder="例如：1200000"
+                      class="cosmic-input font-display text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-purple-200 mb-1">用途標籤</label>
+                    <input
+                      type="text"
+                      list="categoryOptions"
+                      value="${escapeHTML(draft.category)}"
+                      oninput="updateBatchDraftField('${draft.tempId}', 'category', this.value)"
+                      placeholder="買汽車 / 買房"
+                      maxlength="12"
+                      class="cosmic-input text-sm"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function submitBatchDreams() {
+      const validDreams = [];
+      for (let i = 0; i < batchDreamDrafts.length; i++) {
+        const d = batchDreamDrafts[i];
+        const name = (d.name || "").trim();
+        const target = parseFloat(d.targetAmount);
+
+        // 若整列全空則略過，但若填了名稱或金額就驗證完整性
+        if (!name && isNaN(target)) continue;
+
+        if (!name) {
+          showToast(`第 ${i + 1} 個目標請填寫夢想名稱！`, "error");
+          return;
+        }
+        if (isNaN(target) || target <= 0) {
+          showToast(`「${name}」請輸入大於 0 的目標金額！`, "error");
+          return;
+        }
+
+        validDreams.push({
+          id: "dream-" + Date.now() + "-" + i + "-" + Math.random().toString(36).slice(2, 6),
+          name: name,
+          targetAmount: Math.round(target * 100) / 100,
+          category: (d.category || "").trim() || "其他",
+          icon: d.icon || "🪐",
+          image: d.image || "",
+          createdAt: getTodayDateString(),
+          records: []
+        });
+      }
+
+      if (validDreams.length === 0) {
+        showToast("請至少填寫一個完整的夢想名稱與目標金額！", "error");
+        return;
+      }
+
+      // 將新建立的多個夢想加入星系最前面，並自動聚焦第一個新目標
+      appState.dreams = [...validDreams, ...appState.dreams];
+      appState.activeDreamId = validDreams[0].id;
+
+      saveState();
+      closeBatchDreamModal();
+      renderAll();
+      showToast(`太棒了！已一次建立 ${validDreams.length} 個新夢想星球 🚀`);
+    }
+
+    // ==========================================
+    // 8. 存款、照片上傳與編輯功能
+    // ==========================================
+    function quickFillAmount(val) {
+      const input = document.getElementById("depositAmount");
+      const current = Number(input.value) || 0;
+      input.value = current + val;
+      input.focus();
+    }
+
+    async function handleNewDepositPhoto(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        const compressed = await compressImageFile(file);
+        pendingNewDepositImage = compressed;
+        document.getElementById("depositPhotoPreview").innerHTML = `<img src="${compressed}" class="w-full h-full object-cover" />`;
+        document.getElementById("clearDepositPhotoBtn").classList.remove("hidden");
+        showToast("已附加存錢紀念照片 📷");
+      } catch (err) {
+        showToast(err.message || "照片讀取失敗", "error");
+      }
+    }
+
+    function clearNewDepositPhoto() {
+      pendingNewDepositImage = "";
+      document.getElementById("depositPhotoInput").value = "";
+      document.getElementById("depositPhotoPreview").innerHTML = "📷";
+      document.getElementById("clearDepositPhotoBtn").classList.add("hidden");
+    }
+
+    // 新增今日存款
+    document.getElementById("depositForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const amountInput = document.getElementById("depositAmount");
+      const dateInput = document.getElementById("depositDate");
+      const noteInput = document.getElementById("depositNote");
+
+      const amount = parseFloat(amountInput.value);
+      const recordDate = dateInput.value || getTodayDateString();
+      const note = noteInput.value.trim();
+
+      if (isNaN(amount) || amount <= 0) {
+        showToast("請輸入大於 0 的有效存款金額！", "error");
+        amountInput.focus();
+        return;
+      }
+
+      const activeDream = getActiveDream();
+      if (!activeDream) return;
+
+      const prevSaved = getDreamSavedAmount(activeDream);
+      const target = Number(activeDream.targetAmount);
+
+      const newRecord = {
+        id: "rec-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        amount: Math.round(amount * 100) / 100,
+        note: note,
+        date: recordDate,
+        image: pendingNewDepositImage || ""
+      };
+
+      activeDream.records.unshift(newRecord);
+      saveState();
+      renderAll();
+
+      amountInput.value = "";
+      noteInput.value = "";
+      dateInput.value = getTodayDateString();
+      clearNewDepositPhoto();
+
+      const newSaved = getDreamSavedAmount(activeDream);
+
+      if (prevSaved < target && newSaved >= target) {
+        openGoalModal(activeDream);
+      } else {
+        showToast(`成功存入 ${formatCurrency(newRecord.amount)}！夢想能量又增加了 ✨`);
+      }
+    });
+
+    // 編輯單一夢想目標（含更換標誌與上傳夢想照片）
+    function openEditDreamModal(dreamId) {
+      const dream = appState.dreams.find(d => d.id === dreamId);
+      if (!dream) return;
+
+      document.getElementById("editDreamId").value = dream.id;
+      document.getElementById("editDreamName").value = dream.name;
+      document.getElementById("editDreamTarget").value = dream.targetAmount;
+      document.getElementById("editDreamCategory").value = dream.category;
+      document.getElementById("editDreamIcon").value = dream.icon || "🪐";
+      document.getElementById("editDreamImage").value = dream.image || "";
+
+      renderEditDreamPhotoPreview(dream.image, dream.icon || "🪐");
+      renderEditIconPicker(dream.icon || "🪐");
+
+      const modal = document.getElementById("editDreamModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function renderEditIconPicker(selectedIcon) {
+      const picker = document.getElementById("editIconPicker");
+      picker.innerHTML = DREAM_ICON_PRESETS.map(
+        p => `
+          <button
+            type="button"
+            onclick="selectEditDreamIcon('${p.icon}')"
+            class="icon-chip px-2.5 py-1.5 rounded-xl border text-sm flex items-center gap-1 ${
+              selectedIcon === p.icon
+                ? "active text-yellow-200 font-bold"
+                : "bg-white/5 border-white/15 text-purple-100"
+            }"
+          >
+            <span>${p.icon}</span>
+            <span class="text-xs">${p.label}</span>
+          </button>
+        `
+      ).join("");
+    }
+
+    function selectEditDreamIcon(icon) {
+      document.getElementById("editDreamIcon").value = icon;
+      renderEditIconPicker(icon);
+      const currentImg = document.getElementById("editDreamImage").value;
+      if (!currentImg) {
+        renderEditDreamPhotoPreview("", icon);
+      }
+    }
+
+    function renderEditDreamPhotoPreview(imgSrc, fallbackIcon) {
+      const box = document.getElementById("editDreamPhotoPreview");
+      const removeBtn = document.getElementById("removeEditDreamPhotoBtn");
+      if (imgSrc) {
+        box.innerHTML = `<img src="${imgSrc}" class="w-full h-full object-cover" />`;
+        removeBtn.classList.remove("hidden");
+      } else {
+        box.innerHTML = `<span class="text-4xl">${fallbackIcon || "🪐"}</span>`;
+        removeBtn.classList.add("hidden");
+      }
+    }
+
+    async function handleEditDreamPhotoUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        const compressed = await compressImageFile(file);
+        document.getElementById("editDreamImage").value = compressed;
+        renderEditDreamPhotoPreview(compressed, document.getElementById("editDreamIcon").value);
+        showToast("夢想照片已更新 ✨");
+      } catch (err) {
+        showToast(err.message || "照片處理失敗", "error");
+      }
+    }
+
+    function clearEditDreamPhoto() {
+      document.getElementById("editDreamImage").value = "";
+      document.getElementById("editDreamPhotoInput").value = "";
+      renderEditDreamPhotoPreview("", document.getElementById("editDreamIcon").value);
+    }
+
+    function closeEditDreamModal() {
+      const modal = document.getElementById("editDreamModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    document.getElementById("editDreamForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const dreamId = document.getElementById("editDreamId").value;
+      const name = document.getElementById("editDreamName").value.trim();
+      const targetAmount = parseFloat(document.getElementById("editDreamTarget").value);
+      const category = document.getElementById("editDreamCategory").value.trim() || "其他";
+      const icon = document.getElementById("editDreamIcon").value || "🪐";
+      const image = document.getElementById("editDreamImage").value || "";
+
+      if (!name || isNaN(targetAmount) || targetAmount <= 0) {
+        showToast("請填寫正確的夢想名稱與目標金額！", "error");
+        return;
+      }
+
+      const dream = appState.dreams.find(d => d.id === dreamId);
+      if (dream) {
+        const prevTarget = Number(dream.targetAmount);
+        const saved = getDreamSavedAmount(dream);
+
+        dream.name = name;
+        dream.targetAmount = Math.round(targetAmount * 100) / 100;
+        dream.category = category;
+        dream.icon = icon;
+        dream.image = image;
+
+        saveState();
+        closeEditDreamModal();
+        renderAll();
+
+        if (saved < prevTarget && saved >= dream.targetAmount) {
+          openGoalModal(dream);
+        } else {
+          showToast(`已更新「${dream.name}」的目標與照片 ✨`);
+        }
+      }
+    });
+
+    // 編輯單筆存款明細（含更換/上傳明細照片）
+    function openEditRecordModal(recordId) {
+      const activeDream = getActiveDream();
+      if (!activeDream) return;
+      const rec = activeDream.records.find(r => r.id === recordId);
+      if (!rec) return;
+
+      document.getElementById("editRecordId").value = rec.id;
+      document.getElementById("editRecordAmount").value = rec.amount;
+      document.getElementById("editRecordDate").value = rec.date || getTodayDateString();
+      document.getElementById("editRecordNote").value = rec.note || "";
+      document.getElementById("editRecordImage").value = rec.image || "";
+
+      renderEditRecordPhotoPreview(rec.image || "");
+
+      const modal = document.getElementById("editRecordModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function renderEditRecordPhotoPreview(imgSrc) {
+      const box = document.getElementById("editRecordPhotoPreview");
+      const removeBtn = document.getElementById("removeEditRecordPhotoBtn");
+      if (imgSrc) {
+        box.innerHTML = `<img src="${imgSrc}" class="w-full h-full object-cover" />`;
+        removeBtn.classList.remove("hidden");
+      } else {
+        box.innerHTML = "🖼️";
+        removeBtn.classList.add("hidden");
+      }
+    }
+
+    async function handleEditRecordPhotoUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        const compressed = await compressImageFile(file);
+        document.getElementById("editRecordImage").value = compressed;
+        renderEditRecordPhotoPreview(compressed);
+        showToast("明細照片已載入 ✨");
+      } catch (err) {
+        showToast(err.message || "照片處理失敗", "error");
+      }
+    }
+
+    function clearEditRecordPhoto() {
+      document.getElementById("editRecordImage").value = "";
+      document.getElementById("editRecordPhotoInput").value = "";
+      renderEditRecordPhotoPreview("");
+    }
+
+    function closeEditRecordModal() {
+      const modal = document.getElementById("editRecordModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    document.getElementById("editRecordForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const recordId = document.getElementById("editRecordId").value;
+      const amount = parseFloat(document.getElementById("editRecordAmount").value);
+      const date = document.getElementById("editRecordDate").value || getTodayDateString();
+      const note = document.getElementById("editRecordNote").value.trim();
+      const image = document.getElementById("editRecordImage").value || "";
+
+      if (isNaN(amount) || amount <= 0) {
+        showToast("請輸入大於 0 的有效金額！", "error");
+        return;
+      }
+
+      const activeDream = getActiveDream();
+      if (!activeDream) return;
+
+      const prevSaved = getDreamSavedAmount(activeDream);
+      const target = Number(activeDream.targetAmount);
+
+      const rec = activeDream.records.find(r => r.id === recordId);
+      if (rec) {
+        rec.amount = Math.round(amount * 100) / 100;
+        rec.date = date;
+        rec.note = note;
+        rec.image = image;
+      }
+
+      saveState();
+      closeEditRecordModal();
+      renderAll();
+
+      const newSaved = getDreamSavedAmount(activeDream);
+      if (prevSaved < target && newSaved >= target) {
+        openGoalModal(activeDream);
+      } else {
+        showToast("已更新存款明細 ✨");
+      }
+    });
+
+    function deleteDepositRecord(recordId) {
+      const activeDream = getActiveDream();
+      if (!activeDream) return;
+
+      activeDream.records = activeDream.records.filter(r => r.id !== recordId);
+      saveState();
+      renderAll();
+      showToast("已刪除該筆存款明細");
+    }
+
+    // 自訂網站標題與歡迎語
+    function openEditHeaderModal() {
+      document.getElementById("customSiteTitle").value = appState.siteTitle || "存錢星球";
+      document.getElementById("customSiteSubtitle").value =
+        appState.siteSubtitle || "今天也要為自己的夢想存一點錢！";
+      document.getElementById("customSiteQuote").value = appState.customQuote || "";
+
+      const modal = document.getElementById("editHeaderModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeEditHeaderModal() {
+      const modal = document.getElementById("editHeaderModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    document.getElementById("editHeaderForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      appState.siteTitle = document.getElementById("customSiteTitle").value.trim() || "存錢星球";
+      appState.siteSubtitle =
+        document.getElementById("customSiteSubtitle").value.trim() || "今天也要為自己的夢想存一點錢！";
+      appState.customQuote = document.getElementById("customSiteQuote").value.trim();
+
+      saveState();
+      closeEditHeaderModal();
+      renderAll();
+      showToast("已套用你的專屬星球標題與宣言 ✨");
+    });
+
+    // 切換夢想目標查看明細
+    function switchDream(dreamId) {
+      if (appState.activeDreamId === dreamId) return;
+      appState.activeDreamId = dreamId;
+      saveState();
+      renderAll();
+      const dream = getActiveDream();
+      if (dream) {
+        showToast(`正在檢視「${dream.icon || "🪐"} ${dream.name}」的存錢明細`);
+      }
+    }
+
+    function deleteDream(dreamId) {
+      if (appState.dreams.length <= 1) {
+        showToast("至少需要保留一個夢想星球喔！", "error");
+        return;
+      }
+
+      const targetDream = appState.dreams.find(d => d.id === dreamId);
+      appState.dreams = appState.dreams.filter(d => d.id !== dreamId);
+
+      if (appState.activeDreamId === dreamId) {
+        appState.activeDreamId = appState.dreams[0].id;
+      }
+
+      saveState();
+      renderAll();
+      if (targetDream) {
+        showToast(`已移除「${targetDream.name}」`);
+      }
+    }
+
+    // ==========================================
+    // 9. 啟動應用程式
+    // ==========================================
+    window.addEventListener("DOMContentLoaded", () => {
+      initStarfield();
+      loadState();
+      document.getElementById("depositDate").value = getTodayDateString();
+
+      if (!appState.customQuote) {
+        const randomQuote = MOTIVATIONAL_QUOTES[Math.floor(Math.random() * MOTIVATIONAL_QUOTES.length)];
+        document.getElementById("dailyQuote").textContent = randomQuote;
+      }
+
+      renderAll();
+    });
+
+    window.addEventListener("resize", () => {
+      initStarfield();
+    });
+  </script>
+</body>
+</html>
